@@ -1,0 +1,565 @@
+{
+  "services": [
+    {
+      "id": "birth",
+      "name": "Birth certificate",
+      "category": "Government",
+      "country": "Pakistan",
+      "jurisdiction": "Punjab, confirm local council",
+      "authority": "Relevant Union Council or municipal authority",
+      "documents": [
+        "Hospital or birth attendant record",
+        "Parent identity documents"
+      ],
+      "steps": [
+        "Identify the council responsible for the place of birth.",
+        "Ask the council for its current registration requirements.",
+        "Submit the requested records to the council and follow its collection instructions."
+      ],
+      "sources": [
+        "birth"
+      ],
+      "eligibility": "Confirm the applicable requirements with the provider.",
+      "note": "The Punjab guidance points to the relevant Union Council. A birth certificate and a NADRA CRC are different documents.",
+      "status": "Verification Needed",
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "crc",
+      "name": "Child registration (B-Form)",
+      "category": "Government",
+      "country": "Pakistan",
+      "jurisdiction": "Pakistan",
+      "authority": "NADRA",
+      "documents": [
+        "Birth registration certificate",
+        "Parent identity documents"
+      ],
+      "steps": [
+        "Review NADRA's age-specific requirements.",
+        "Prepare the birth record and parent identification.",
+        "Use the official NADRA channel indicated for your case."
+      ],
+      "sources": [
+        "crc"
+      ],
+      "eligibility": "Pakistani citizens under 18. Requirements vary by age and circumstances.",
+      "note": "",
+      "status": "Verification Needed",
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "passport",
+      "name": "Passport application",
+      "category": "Government",
+      "country": "Pakistan",
+      "jurisdiction": "Pakistan",
+      "authority": "Directorate General of Immigration & Passports",
+      "documents": [
+        "Identity document",
+        "Previous passport (if applicable)"
+      ],
+      "steps": [
+        "Determine whether this is a first application or renewal.",
+        "Review the official requirements for your circumstances.",
+        "Follow the official office or online application instructions."
+      ],
+      "sources": [
+        "passport",
+        "passport_online"
+      ],
+      "eligibility": "Confirm the applicable requirements with the provider.",
+      "note": "Requirements differ by application channel and age. The official pages describe different copy requirements.",
+      "status": "Verification Needed",
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "admission",
+      "name": "University admission",
+      "category": "Education",
+      "country": "Any country",
+      "jurisdiction": "Institution-specific",
+      "authority": "University admissions office",
+      "documents": [
+        "Academic transcripts",
+        "Identity document"
+      ],
+      "steps": [
+        "Shortlist institutions and programs.",
+        "Check each institution's admissions page for eligibility and dates.",
+        "Prepare the documents listed by the institution.",
+        "Apply through its official channel."
+      ],
+      "sources": [
+        "hec"
+      ],
+      "eligibility": "Confirm the applicable requirements with the provider.",
+      "note": "Illustrative checklist. Requirements and deadlines depend on the institution. HEC lists Pakistani universities.",
+      "status": "Verification Needed",
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "scholarship",
+      "name": "Scholarship checklist",
+      "category": "Education",
+      "country": "Any country",
+      "jurisdiction": "Provider-specific",
+      "authority": "Scholarship provider",
+      "documents": [
+        "Academic transcripts",
+        "Personal statement"
+      ],
+      "steps": [
+        "Identify a scholarship provider and current award cycle.",
+        "Check eligibility and deadline on the provider's website.",
+        "Prepare the requested materials and submit through the provider."
+      ],
+      "sources": [
+        "scholarship"
+      ],
+      "eligibility": "Confirm the applicable requirements with the provider.",
+      "note": "Illustrative checklist. Review current awards and deadlines on the provider's page.",
+      "status": "Verification Needed",
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "visa",
+      "name": "UK student visa",
+      "category": "Legal",
+      "country": "United Kingdom",
+      "jurisdiction": "United Kingdom",
+      "authority": "UK Visas and Immigration",
+      "documents": [
+        "Passport",
+        "Confirmation of Acceptance for Studies"
+      ],
+      "steps": [
+        "Check the official eligibility guidance.",
+        "Review evidence requirements for your circumstances.",
+        "Prepare documents and apply through the official UK service."
+      ],
+      "sources": [
+        "visa"
+      ],
+      "eligibility": "Confirm the applicable requirements with the provider.",
+      "note": "Additional evidence may be needed, including financial or medical evidence.",
+      "status": "Verification Needed",
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "jobs",
+      "name": "Government job search",
+      "category": "Employment",
+      "country": "Pakistan",
+      "jurisdiction": "Pakistan",
+      "authority": "National Jobs Portal",
+      "documents": [
+        "CV or resume",
+        "Academic transcripts"
+      ],
+      "steps": [
+        "Browse current vacancies on the National Jobs Portal.",
+        "Review each vacancy's eligibility and closing date.",
+        "Prepare the requested materials and apply through the listed channel."
+      ],
+      "sources": [
+        "jobs"
+      ],
+      "eligibility": "Confirm the applicable requirements with the provider.",
+      "note": "",
+      "status": "Verification Needed",
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "tax",
+      "name": "Income tax filing",
+      "category": "Tax",
+      "country": "Pakistan",
+      "jurisdiction": "Pakistan",
+      "authority": "Federal Board of Revenue",
+      "documents": [
+        "Income records",
+        "Tax registration details"
+      ],
+      "steps": [
+        "Check your registration status in the official FBR service.",
+        "Review the current filing instructions and applicable dates.",
+        "Gather income records and consult a qualified tax adviser if needed."
+      ],
+      "sources": [
+        "tax"
+      ],
+      "eligibility": "Confirm the applicable requirements with the provider.",
+      "note": "",
+      "status": "Verification Needed",
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "health",
+      "name": "Healthcare appointment",
+      "category": "Healthcare",
+      "country": "Any country",
+      "jurisdiction": "Provider-specific",
+      "authority": "Healthcare provider",
+      "documents": [
+        "Identity document",
+        "Relevant medical records"
+      ],
+      "steps": [
+        "Choose a clinic or hospital.",
+        "Contact the provider to confirm booking options.",
+        "Prepare relevant records and questions for the appointment."
+      ],
+      "sources": [],
+      "eligibility": "Confirm the applicable requirements with the provider.",
+      "note": "General appointment preparation only. Contact a qualified clinician for medical advice.",
+      "status": "Information Unavailable",
+      "checked": null
+    },
+    {
+      "id": "residency",
+      "name": "Residency application",
+      "category": "Legal",
+      "country": "Any country",
+      "jurisdiction": "Country-specific",
+      "authority": "Relevant immigration authority",
+      "documents": [
+        "Passport",
+        "Evidence of residence"
+      ],
+      "steps": [
+        "Identify the destination and permit type.",
+        "Consult the destination's official immigration authority.",
+        "Confirm requirements with a qualified immigration professional when needed."
+      ],
+      "sources": [],
+      "eligibility": "Confirm the applicable requirements with the provider.",
+      "note": "Illustrative checklist. Immigration rules vary by jurisdiction.",
+      "status": "Information Unavailable",
+      "checked": null
+    },
+    {
+      "id": "driving",
+      "name": "Driving license",
+      "category": "Government",
+      "country": "Pakistan",
+      "jurisdiction": "Punjab",
+      "authority": "Punjab licensing authority",
+      "documents": [
+        "Identity document"
+      ],
+      "steps": [
+        "Identify the license type and applicable jurisdiction.",
+        "Review current requirements on DLIMS.",
+        "Follow the official licensing instructions."
+      ],
+      "sources": [
+        "driving"
+      ],
+      "eligibility": "Confirm the applicable requirements with the provider.",
+      "note": "",
+      "status": "Verification Needed",
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "marriage",
+      "name": "Marriage registration",
+      "category": "Government",
+      "country": "Pakistan",
+      "jurisdiction": "Confirm local jurisdiction",
+      "authority": "Relevant local marriage registrar",
+      "documents": [
+        "Marriage record",
+        "Identity documents"
+      ],
+      "steps": [
+        "Identify the registrar responsible for the marriage.",
+        "Confirm the current registration requirements.",
+        "Follow the registrar's instructions."
+      ],
+      "sources": [
+        "birth"
+      ],
+      "eligibility": "Confirm the applicable requirements with the provider.",
+      "note": "The linked Punjab local government FAQ provides context. Confirm the appropriate registrar locally.",
+      "status": "Verification Needed",
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "death",
+      "name": "Death certificate",
+      "category": "Government",
+      "country": "Pakistan",
+      "jurisdiction": "Punjab, confirm local council",
+      "authority": "Relevant Union Council or municipal authority",
+      "documents": [
+        "Death record",
+        "Identity documents"
+      ],
+      "steps": [
+        "Contact the relevant local council.",
+        "Confirm the records required for registration.",
+        "Follow the council's collection instructions."
+      ],
+      "sources": [
+        "birth"
+      ],
+      "eligibility": "Confirm the applicable requirements with the provider.",
+      "note": "",
+      "status": "Verification Needed",
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "domicile",
+      "name": "Domicile certificate",
+      "category": "Government",
+      "country": "Pakistan",
+      "jurisdiction": "Punjab, confirm district",
+      "authority": "Relevant district authority",
+      "documents": [
+        "Identity document",
+        "Residence evidence"
+      ],
+      "steps": [
+        "Confirm the district responsible for your case.",
+        "Review available services on Dastak.",
+        "Confirm the current requirements with the district authority."
+      ],
+      "sources": [
+        "dastak"
+      ],
+      "eligibility": "Confirm the applicable requirements with the provider.",
+      "note": "",
+      "status": "Verification Needed",
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "character",
+      "name": "Police character certificate",
+      "category": "Government",
+      "country": "Pakistan",
+      "jurisdiction": "Punjab, confirm district",
+      "authority": "Relevant police service",
+      "documents": [
+        "Identity document",
+        "Residence evidence"
+      ],
+      "steps": [
+        "Confirm the police service responsible for your district.",
+        "Check available official services.",
+        "Follow the authority's instructions."
+      ],
+      "sources": [
+        "dastak"
+      ],
+      "eligibility": "Confirm the applicable requirements with the provider.",
+      "note": "",
+      "status": "Verification Needed",
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "cnic",
+      "name": "National identity card",
+      "category": "Government",
+      "country": "Pakistan",
+      "jurisdiction": "Pakistan",
+      "authority": "NADRA",
+      "documents": [
+        "Family identity details",
+        "Birth or citizenship record"
+      ],
+      "steps": [
+        "Review NADRA's first-application requirements.",
+        "Confirm the documents relevant to your registration history.",
+        "Follow the official NADRA application instructions."
+      ],
+      "sources": [
+        "cnic"
+      ],
+      "eligibility": "Pakistani citizens aged 18 or above. Confirm the applicable pathway.",
+      "note": "",
+      "status": "Verification Needed",
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "work",
+      "name": "UK Skilled Worker visa",
+      "category": "Legal",
+      "country": "United Kingdom",
+      "jurisdiction": "United Kingdom",
+      "authority": "UK Visas and Immigration",
+      "documents": [
+        "Passport",
+        "Certificate of sponsorship"
+      ],
+      "steps": [
+        "Review the eligible job and sponsor requirements.",
+        "Check the official evidence and eligibility guidance.",
+        "Apply through the official UK service if eligible."
+      ],
+      "sources": [
+        "work"
+      ],
+      "eligibility": "Confirm the applicable requirements with the provider.",
+      "note": "Other work routes have different requirements. Consult the official guidance for your route.",
+      "status": "Verification Needed",
+      "checked": "2026-12-23"
+    }
+  ],
+  "sources": {
+    "birth": {
+      "title": "Frequently Asked Questions",
+      "organization": "Punjab Local Government and Community Development",
+      "url": "https://lgcd.punjab.gov.pk/faq"
+    },
+    "crc": {
+      "title": "Child Registration Certificate / Juvenile Card",
+      "organization": "NADRA",
+      "url": "https://www.nadra.gov.pk/identityDocument/juvenile?action=new"
+    },
+    "passport": {
+      "title": "General Requirements for Passport",
+      "organization": "Directorate General of Immigration & Passports",
+      "url": "https://dgip.gov.pk/passport/ordinary-passport.php"
+    },
+    "passport_online": {
+      "title": "Passport Application Procedure",
+      "organization": "Directorate General of Immigration & Passports",
+      "url": "https://dgip.gov.pk/passportDoc/passport-doc-req.php"
+    },
+    "visa": {
+      "title": "Student visa: documents you'll need",
+      "organization": "GOV.UK",
+      "url": "https://www.gov.uk/student-visa/documents-you-must-provide"
+    },
+    "jobs": {
+      "title": "All Jobs",
+      "organization": "Pakistan National Jobs Portal",
+      "url": "https://www.njp.gov.pk/index.php/jobs/"
+    },
+    "tax": {
+      "title": "IRIS 2.0",
+      "organization": "Federal Board of Revenue",
+      "url": "https://iris.fbr.gov.pk/"
+    },
+    "hec": {
+      "title": "Recognised Universities",
+      "organization": "Higher Education Commission Pakistan",
+      "url": "https://www.hec.gov.pk/english/universities/pages/recognised.aspx"
+    },
+    "scholarship": {
+      "title": "Active Scholarship Programs",
+      "organization": "Higher Education Commission Pakistan",
+      "url": "https://www.hec.gov.pk/english/services/students/HRD/Pages/Active-Scholarships.aspx"
+    },
+    "commonwealth": {
+      "title": "Commonwealth Scholarship Programme",
+      "organization": "Higher Education Commission Pakistan",
+      "url": "https://www.hec.gov.pk/english/HECAnnouncements/Pages/CW-Scholarship.aspx"
+    },
+    "driving": {
+      "title": "DLIMS 2.0",
+      "organization": "Government of Punjab",
+      "url": "https://dlims.punjab.gov.pk/"
+    },
+    "dastak": {
+      "title": "Dastak",
+      "organization": "Government of Punjab",
+      "url": "https://dastak.punjab.gov.pk/"
+    },
+    "cnic": {
+      "title": "National Identity Card",
+      "organization": "NADRA",
+      "url": "https://www.nadra.gov.pk/identityDocument/cnic?action=new&tab=nic"
+    },
+    "work": {
+      "title": "Skilled Worker visa: Overview",
+      "organization": "GOV.UK",
+      "url": "https://www.gov.uk/skilled-worker-visa"
+    }
+  },
+  "urdu": {
+    "birth": {
+      "name": "پیدائش کا سرٹیفکیٹ",
+      "documents": [
+        "ہسپتال یا دائی کا پیدائشی ریکارڈ",
+        "والدین کی شناختی دستاویزات"
+      ],
+      "steps": [
+        "پیدائش کی جگہ کی متعلقہ یونین کونسل معلوم کریں۔",
+        "کونسل سے موجودہ اندراج کی شرائط معلوم کریں۔",
+        "درخواست کردہ ریکارڈ جمع کرائیں اور وصولی کی ہدایات پر عمل کریں۔"
+      ],
+      "eligibility": "متعلقہ کونسل سے قابل اطلاق شرائط کی تصدیق کریں۔",
+      "note": "پنجاب کی رہنمائی متعلقہ یونین کونسل کی طرف اشارہ کرتی ہے۔ پیدائش کا سرٹیفکیٹ اور نادرا کا ب فارم الگ دستاویزات ہیں۔"
+    },
+    "crc": {
+      "name": "ب فارم",
+      "documents": [
+        "پیدائش کے اندراج کا سرٹیفکیٹ",
+        "والدین کی شناختی دستاویزات"
+      ],
+      "steps": [
+        "نادرا کی عمر کے مطابق شرائط دیکھیں۔",
+        "پیدائش کا ریکارڈ اور والدین کی شناخت تیار رکھیں۔",
+        "اپنے معاملے کے لیے نادرا کے سرکاری طریقے پر عمل کریں۔"
+      ],
+      "eligibility": "اٹھارہ سال سے کم عمر پاکستانی شہری، شرائط عمر اور حالات کے مطابق مختلف ہیں۔"
+    },
+    "passport": {
+      "name": "پاسپورٹ کی درخواست",
+      "documents": [
+        "شناختی دستاویز",
+        "پچھلا پاسپورٹ (اگر موجود ہو)"
+      ],
+      "steps": [
+        "طے کریں کہ نئی درخواست ہے یا تجدید۔",
+        "اپنے حالات کے مطابق سرکاری شرائط دیکھیں۔",
+        "سرکاری دفتر یا آن لائن طریقے کی ہدایات پر عمل کریں۔"
+      ],
+      "note": "درخواست کے طریقے اور عمر کے مطابق شرائط مختلف ہو سکتی ہیں۔ سرکاری صفحات پر نقول کے تقاضے مختلف بیان ہوئے ہیں۔"
+    },
+    "admission": {
+      "name": "یونیورسٹی میں داخلہ",
+      "documents": [
+        "تعلیمی ٹرانسکرپٹس",
+        "شناختی دستاویز"
+      ],
+      "steps": [
+        "اداروں اور پروگراموں کی فہرست بنائیں۔",
+        "ہر ادارے کی ویب سائٹ سے اہلیت اور تاریخ معلوم کریں۔",
+        "ادارے کی مطلوبہ دستاویزات تیار کریں۔",
+        "سرکاری طریقے سے درخواست دیں۔"
+      ],
+      "eligibility": "متعلقہ ادارے سے شرائط کی تصدیق کریں۔",
+      "note": "یہ ابتدائی فہرست ہے۔ شرائط اور تاریخیں ادارے کے مطابق مختلف ہیں۔"
+    },
+    "scholarship": {
+      "name": "وظیفے کی فہرست",
+      "documents": [
+        "تعلیمی ٹرانسکرپٹس",
+        "ذاتی بیان"
+      ],
+      "steps": [
+        "وظفہ دینے والے ادارے اور موجودہ دور کو تلاش کریں۔",
+        "اہلیت اور آخری تاریخ ادارے کی ویب سائٹ سے تصدیق کریں۔",
+        "مطلوبہ مواد تیار کریں اور ادارے کے ذریعے درخواست دیں۔"
+      ],
+      "eligibility": "متعلقہ ادارے سے شرائط کی تصدیق کریں۔",
+      "note": "یہ ابتدائی فہرست ہے۔ موجودہ وظائف اور تاریخوں کی تصدیق ادارے سے کریں۔"
+    },
+    "visa": {
+      "name": "برطانیہ کا طالب علم ویزہ",
+      "documents": [
+        "پاسپورٹ",
+        "تعلیمی ادارے کی قبولیت کی تصدیق"
+      ],
+      "steps": [
+        "سرکاری اہلیت کی ہدایات دیکھیں۔",
+        "اپنے حالات کے مطابق ثبوت کی شرائط دیکھیں۔",
+        "دستاویزات تیار کرکے سرکاری سروس سے درخواست دیں۔"
+      ],
+      "note": "مالی یا طبی ثبوت سمیت اضافی دستاویزات درکار ہو سکتی ہیں۔"
+    }
+  }
+}
