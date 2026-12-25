@@ -10,8 +10,8 @@ from .config import setting
 from .workflows import deadline_candidates
 
 NAV = ["Dashboard", "AI Assistant", "Explore Services", "My Documents", "My Applications",
-       "Reminders & Deadlines", "Saved Services", "Settings", "About OneDesk AI"]
-NAV_ICONS = ["◈", "✦", "▦", "▤", "◷", "◴", "☆", "⚙", "ⓘ"]
+       "Reminders & Deadlines", "Saved Services", "Global Hub", "Resources", "Contact", "Settings", "About OneDesk AI"]
+NAV_ICONS = ["◈", "✦", "▦", "▤", "◷", "◴", "☆", "◎", "▥", "✉", "⚙", "ⓘ"]
 URDU = {"Dashboard": "ڈیش بورڈ", "AI Assistant": "AI معاون", "Explore Services": "خدمات تلاش کریں",
         "My Documents": "میری دستاویزات", "My Applications": "میری درخواستیں",
         "Reminders & Deadlines": "یاد دہانیاں", "Saved Services": "محفوظ خدمات",
@@ -21,30 +21,8 @@ def label(text, language):
     return URDU.get(text, text) if language == "Urdu" else text
 
 def styles():
-    st.markdown("""<style>
-    .stApp {background:radial-gradient(ellipse at 90% 0%,#1b2044 0%,transparent 32%),#0d1224}
-    [data-testid="stSidebar"] {background:#11182d;border-right:1px solid #293351}
-    [data-testid="stSidebar"] [data-testid="stRadio"] label {padding:5px 7px;border-radius:8px}
-    [data-testid="stSidebar"] [data-testid="stRadio"] label:hover {background:#232d4b}
-    .block-container {max-width:1450px;padding-top:2rem;padding-bottom:3rem}
-    .od-brand {display:flex;align-items:center;gap:11px;margin:4px 0 20px;color:#f2f3ff;font-size:24px;font-weight:750;letter-spacing:-1px}
-    .od-mark {width:39px;height:39px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#5699ff,#8758ed);font-size:24px;box-shadow:0 5px 20px #6656ef55}
-    .od-brand b {color:#a599ff}
-    .od-kicker {font-size:11px;font-weight:700;letter-spacing:1.7px;color:#aaa1ff;text-transform:uppercase}
-    .od-hero {position:relative;overflow:hidden;border:1px solid #4a4c84;border-radius:22px;padding:30px 34px;margin:8px 0 22px;background:linear-gradient(115deg,#182851,#302367 72%,#39256a);box-shadow:0 12px 35px #070a1844}
-    .od-hero h1 {font-size:clamp(29px,4vw,49px);line-height:1.13;letter-spacing:-2px;margin:10px 0;color:#fff}
-    .od-hero p {color:#cbd4f5;max-width:650px;font-size:16px;margin:6px 0 10px;line-height:1.6}
-    .od-hero:after {content:"";position:absolute;width:220px;height:220px;right:-30px;top:-35px;border:1px solid #9d92ff77;border-radius:50%;box-shadow:0 0 0 20px #8d7eff18,0 0 0 43px #8d7eff12,0 0 0 68px #8d7eff0c;pointer-events:none}
-    .od-card-title {font-size:17px;font-weight:700;color:#f2f2ff;letter-spacing:-.3px;margin:7px 0}
-    .od-muted {color:#a6b3d2;font-size:13px;line-height:1.5}
-    .od-icon {font-size:24px;display:inline-grid;place-items:center;width:43px;height:43px;border-radius:12px;background:#292952}
-    .od-stat {border:1px solid #2d3756;border-radius:15px;background:#171f36;padding:15px 17px;min-height:85px}
-    .od-stat strong {display:block;color:#f2f3ff;font-size:25px;line-height:1.2}
-    [data-testid="stVerticalBlockBorderWrapper"] {border-color:#303a58!important;border-radius:15px!important;background:#151d33}
-    .stButton button,.stDownloadButton button,.stLinkButton a {border-radius:10px!important}
-    .od-rtl {direction:rtl;text-align:right;font-size:18px}
-    @media(max-width:640px) {.block-container{padding:1.2rem 1rem 2rem}.od-hero{padding:20px}.od-hero:after{opacity:.3;width:130px;height:130px}.od-hero h1{letter-spacing:-1px}}
-    </style>""", unsafe_allow_html=True)
+    from .theme import apply_theme
+    apply_theme()
 
 def brand():
     st.sidebar.markdown('<div class="od-brand"><span class="od-mark">◈</span><span>OneDesk <b>AI</b></span></div>', unsafe_allow_html=True)
@@ -62,14 +40,16 @@ def hero(title, description, kicker="PERSONAL SERVICES WORKSPACE"):
     st.markdown(f'<div class="od-hero"><div class="od-kicker">{html.escape(kicker)}</div><h1>{html.escape(title)}</h1><p>{html.escape(description)}</p></div>', unsafe_allow_html=True)
 
 def category_cards():
-    items = list(CATEGORIES.items())
-    for start in range(0, len(items), 3):
-        cols = st.columns(3)
-        for col, (name, (icon, description)) in zip(cols, items[start:start+3]):
-            count = sum(s.category == name for s in CATALOG)
-            with col, st.container(border=True):
-                st.markdown(f'<span class="od-icon">{icon}</span><div class="od-card-title">{html.escape(name)}</div><div class="od-muted">{html.escape(description)}<br>{count} services</div>', unsafe_allow_html=True)
-                st.button("Explore", key="category_" + name, on_click=go, args=("Explore Services", None, name), width='stretch')
+    from .visuals import icon, link
+    symbols = ["visa", "study", "career", "award", "gov", "award", "gov", "file", "study", "atom"]
+    cards = []
+    for (name, (_, description)), symbol in zip(CATEGORIES.items(), symbols):
+        count = sum(s.category == name for s in CATALOG)
+        cards.append(f'<a class="od-category-card" href="{link("services", category=name)}">'
+                     f'<span class="od-icon">{icon(symbol)}</span><strong>{html.escape(name)}</strong>'
+                     f'<span class="od-muted">{html.escape(description)} · {count} services</span>'
+                     '<span class="od-card-action">Explore →</span></a>')
+    st.html('<div class="od-category-grid">' + "".join(cards) + '</div>')
 
 def guide_view(service, prefs, workspace=None, state=None):
     guide = make_guide(service, prefs["country"], prefs["region"], prefs["city"])

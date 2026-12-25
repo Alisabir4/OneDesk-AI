@@ -1,4 +1,7 @@
 import streamlit as st
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from onedesk import pages
 from onedesk.feedback import persist
@@ -6,8 +9,10 @@ from onedesk.assistant import COUNTRIES
 from onedesk.locations import CITY_SUGGESTIONS, REGIONS
 from onedesk.storage import Workspace, initial_state
 from onedesk.ui import NAV, NAV_ICONS, brand, hero, label, styles
+from onedesk.visuals import VIEWS, nav_header
+from onedesk.catalog import CATEGORIES
 
-st.set_page_config(page_title="OneDesk AI", page_icon="◈", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="OneDesk AI", page_icon="◈", layout="wide", initial_sidebar_state="collapsed")
 styles()
 
 @st.cache_resource
@@ -16,24 +21,31 @@ def get_workspace():
 
 def open_workspace():
     """Open the configured workspace, with a separate local fallback if unavailable."""
+    stage = "opening workspace"
     try:
         workspace = get_workspace()
-        return workspace, workspace.load(), False
-    except Exception:
+        stage = "reading workspace"
+        return workspace, workspace.load(), None
+    except Exception as error:
+        known_types = {"OperationalError", "DatabaseError", "ProgrammingError", "IntegrityError",
+                       "InterfaceError", "ConnectionError", "TimeoutError", "ModuleNotFoundError",
+                       "FileNotFoundError", "JSONDecodeError", "ValueError", "OSError"}
+        category = type(error).__name__ if type(error).__name__ in known_types else "WorkspaceError"
+        diagnostic = f"{stage}: {category}"
         try:
             workspace = Workspace(database_url="")
-            return workspace, workspace.load(), True
+            return workspace, workspace.load(), diagnostic
         except Exception:
-            return None, None, False
+            return None, None, diagnostic
 
-workspace, state, local_fallback = open_workspace()
+workspace, state, fallback_diagnostic = open_workspace()
 if workspace is None:
     st.error("The workspace could not be opened. Check the database connection or local data path.")
     st.stop()
-if local_fallback:
-    st.warning("The configured workspace is unavailable. Using a separate local SQLite workspace. Changes will remain local and will not sync automatically.")
+if fallback_diagnostic:
+    st.warning("The configured workspace is unavailable. Using a separate local SQLite workspace. Changes will remain local and will not sync automatically. " + fallback_diagnostic)
 
-mode = "fallback" if local_fallback else "postgres" if workspace.url else "sqlite"
+mode = "fallback" if fallback_diagnostic else "postgres" if workspace.url else "sqlite"
 reload_preferences = st.session_state.pop("reload_workspace_preferences", False)
 if st.session_state.get("workspace_mode", mode) != mode or reload_preferences:
     for key, value in state["preferences"].items():
@@ -46,6 +58,24 @@ if notice:
 for key, value in state["preferences"].items():
     st.session_state.setdefault(key, value)
 st.session_state.setdefault("nav", "Dashboard")
+
+def apply_navigation_query():
+    view = st.query_params.get("view", "")
+    category = st.query_params.get("category", "")
+    language = st.query_params.get("lang", "")
+    signature = (view, category, language)
+    if signature == st.session_state.get("_navigation_query"):
+        return
+    st.session_state["_navigation_query"] = signature
+    if view in VIEWS:
+        st.session_state["nav"] = VIEWS[view]
+        if view == "services" and category in CATEGORIES:
+            st.session_state["selected_category"] = category
+            st.session_state.pop("selected_service", None)
+    if language in ("English", "Urdu"):
+        st.session_state["language"] = language
+
+apply_navigation_query()
 
 def reset_location():
     st.session_state["region"] = ""
@@ -82,6 +112,8 @@ prefs = {key: st.session_state[key] for key in ("country", "region", "city", "la
 if prefs != state["preferences"]:
     state["preferences"] = prefs
     persist(workspace, state)
+
+nav_header(st.session_state["nav"], prefs["language"])
 
 def apply_settings():
     updated = {key: st.session_state["settings_" + key] for key in ("country", "region", "city", "language")}
@@ -122,10 +154,9 @@ def about_page():
 
 routes = {"Dashboard": pages.dashboard, "AI Assistant": pages.chat, "Explore Services": pages.explore,
           "My Documents": pages.documents, "My Applications": pages.applications,
-          "Reminders & Deadlines": pages.reminders, "Saved Services": pages.saved}
+          "Reminders & Deadlines": pages.reminders, "Saved Services": pages.saved,
+          "Global Hub": pages.global_hub, "Resources": pages.resources, "Contact": pages.contact}
 page = st.session_state["nav"]
-from dotenv import load_dotenv
-load_dotenv()
 if page == "Settings":
     settings_page()
 elif page == "About OneDesk AI":

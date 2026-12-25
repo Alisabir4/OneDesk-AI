@@ -38,7 +38,7 @@ class Workspace:
     def connection(self):
         if self.url:
             import psycopg
-            with psycopg.connect(self.url) as db:
+            with psycopg.connect(self.url, connect_timeout=10) as db:
                 yield db
         else:
             db = sqlite3.connect(self.path)

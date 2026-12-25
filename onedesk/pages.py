@@ -9,6 +9,10 @@ from .config import setting
 from .feedback import persist
 from .documents import analyze
 from .ui import hero, stat, category_cards, guide_view, go, preparation_tools
+from .visuals import featured_cards, quick_links, section_title
+from .globe import globe_svg
+from .assistant import COUNTRIES
+from .locations import REGIONS
 
 STATUSES = ["Not Started", "Documents Pending", "Ready to Apply", "Submitted", "Under Review",
             "Additional Documents Required", "Approved", "Rejected", "Completed"]
@@ -22,8 +26,38 @@ def search_services(query, category="All categories"):
     return [s for s in CATALOG if (category == "All categories" or s.category == category)
             and all(w in (s.name + " " + s.category + " " + s.purpose).casefold() for w in words)]
 
+def ask_from_home():
+    question = st.session_state.get("home_question", "").strip()
+    if question:
+        st.session_state["pending_question"] = question
+        go("AI Assistant")
+
+def home_hero():
+    with st.container(key="hero_shell"):
+        left, right = st.columns([1.05, 1])
+        with left:
+            st.markdown('''<div class="od-home-badge">✦ &nbsp; Premier AI-Powered Workspace</div>
+              <h1 class="od-home-title">OneDesk AI</h1>
+              <div class="od-home-subtitle">Your All-in-One AI Assistant</div>
+              <p class="od-home-description">Documents · Visas · Global Education · Government Services · Careers</p>''',
+                        unsafe_allow_html=True)
+            with st.container(key="home_ask"):
+                with st.form("home_question_form", border=False):
+                    field, action = st.columns([8, 1.65])
+                    with field:
+                        st.text_input("Ask OneDesk AI", key="home_question", label_visibility="collapsed",
+                                      placeholder="Ask OneDesk AI anything…")
+                    with action:
+                        st.form_submit_button("✦ Run AI", on_click=ask_from_home, width="stretch")
+            quick_links()
+        with right:
+            with st.container(key="globe_art"):
+                st.image(globe_svg(), width="stretch")
+
 def dashboard(workspace, state, prefs):
-    hero("Your world, simplified.", "Your World, Your Services, One AI Assistant. Explore practical guidance, prepare documents and track your next steps.")
+    home_hero()
+    section_title("Explore Our Services")
+    featured_cards()
     st.caption("Selected country · " + (prefs["country"] or "Not selected"))
     cols = st.columns(4)
     from .assistant import make_guide
@@ -122,27 +156,32 @@ def chat(workspace, state, prefs):
             st.caption(turn["mode"])
             if turn["mode"] == "Catalog fallback":
                 st.caption((turn.get("detail") or "The AI service was unavailable.") + " Catalog guidance remains available.")
-    question = st.chat_input("Ask about a service in English or Urdu")
+    question = st.chat_input("Ask about a service in English or Urdu") or st.session_state.pop("pending_question", None)
     if question:
         previous = next((t for t in reversed(state["chat"]) if t.get("service_id")), {})
         result = respond(question, prefs["country"], prefs["region"], prefs["city"], previous.get("service_id"),
-                         prefs["language"], previous.get("country"))
+                         prefs["language"], previous.get("country"), previous.get("region", ""), previous.get("city", ""))
         excerpts = []
         for source in result.get("guide", {}).get("sources", []):
             check = st.session_state.get("source_checks", {}).get(source["url"])
             if check and source["scope_confirmed"]:
-                excerpts.append(check["text"][:2500])
-        message, mode, detail = summarize_with_status(question, result, prefs["language"], excerpts)
+                excerpts.append({"url": source["url"], "title": source["title"], "kind": source["kind"],
+                                 "retrieved_at": check["checked"], "text": check["text"][:2500]})
+        history = [{"question": t["question"][:800], "answer": t["message"][:1600]}
+                   for t in state["chat"] if result.get("service_id") and t.get("service_id") == result["service_id"]][-3:]
+        message, mode, detail = summarize_with_status(question, result, result.get("language", prefs["language"]), excerpts, history)
         state["chat"].append({"question": question, "message": message, "mode": mode,
                               "detail": detail,
-                              "service_id": result.get("service_id"), "country": result.get("country", prefs["country"])})
+                              "service_id": result.get("service_id"), "country": result.get("country", prefs["country"]),
+                              "region": result.get("region", prefs["region"]), "city": result.get("city", prefs["city"])})
         state["chat"] = state["chat"][-60:]
         save(workspace, state)
     last = state["chat"][-1] if state["chat"] else {}
     if last.get("service_id") in BY_ID:
         from .assistant import make_guide
         service = BY_ID[last["service_id"]]
-        location = prefs if last.get("country") == prefs["country"] else {**prefs, "country": last["country"], "region": "", "city": ""}
+        location = {**prefs, "country": last.get("country", prefs["country"]),
+                    "region": last.get("region", ""), "city": last.get("city", "")}
         with st.container(border=True):
             guide_view(service, location, workspace, state)
         if st.button("Save this guide"):
@@ -265,3 +304,40 @@ def saved(workspace, state, prefs):
             save(workspace, state)
     if not state["saved"]:
         st.info("Save a guide from Explore Services to find it here.")
+
+def save_hub_location(workspace):
+    updated = {"country": st.session_state["hub_country"], "region": st.session_state["hub_region"].strip(),
+               "city": st.session_state["hub_city"].strip(), "language": st.session_state["language"]}
+    for key, value in updated.items():
+        st.session_state[key] = value
+    current = workspace.load()
+    current["preferences"] = updated
+    persist(workspace, current)
+
+def global_hub(workspace, state, prefs):
+    hero("Global Hub", "Set your jurisdiction to tailor service guides and find relevant official links.", "LOCATION WORKSPACE")
+    with st.form("hub_location"):
+        st.selectbox("Country", ["", *COUNTRIES], index=["", *COUNTRIES].index(prefs["country"]), key="hub_country")
+        st.text_input("State / province / region", value=prefs["region"], key="hub_region")
+        st.text_input("City", value=prefs["city"], key="hub_city")
+        st.form_submit_button("Save location", on_click=save_hub_location, args=(workspace,))
+    suggestions = REGIONS.get(prefs["country"], [])
+    if suggestions:
+        st.caption("Regional suggestions · " + ", ".join(suggestions))
+    st.button("Browse services for this location", on_click=go, args=("Explore Services",), type="primary")
+
+def resources(workspace, state, prefs):
+    hero("Resources", "Open your preparation tools and personal workspace.", "WORKSPACE TOOLS")
+    for title, destination in [("AI Assistant", "AI Assistant"), ("Document analysis", "My Documents"),
+                               ("Application tracker", "My Applications"), ("Reminders & deadlines", "Reminders & Deadlines"),
+                               ("Saved services", "Saved Services"), ("Workspace settings", "Settings")]:
+        st.button(title, key="resource_" + destination, on_click=go, args=(destination,), width="stretch")
+
+def contact(workspace, state, prefs):
+    hero("Contact & Help", "Prepare a support note or find the responsible service authority.", "HELP DESK")
+    st.write("For official decisions or application questions, use the authority's contact details in the relevant service guide.")
+    st.button("Explore service sources", on_click=go, args=("Explore Services",))
+    st.subheader("Prepare a support note")
+    st.caption("No support inbox is connected. Download a draft to share through your preferred contact channel.")
+    note = st.text_area("Describe the issue without personal or credential information")
+    st.download_button("Download note", data=note, file_name="onedesk-support-note.txt", disabled=not note.strip())

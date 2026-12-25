@@ -4,6 +4,38 @@ from onedesk.catalog import CATALOG
 from onedesk.sources import sources_for
 
 class RoutingTests(unittest.TestCase):
+    def test_natural_questions_across_categories(self):
+        examples = {
+            "Can I join my spouse in the UK?": "Family / Spouse / Dependent Visas",
+            "Where can I find university scholarships?": "University Scholarships",
+            "How do I prepare for an interview?": "Interview Preparation",
+            "My child needs proof of birth in California, United States": "Birth Certificates",
+            "How do I file taxes?": "Tax Registration / Tax Return Guidance",
+            "I need a fully funded scholarship": "Fully Funded Scholarships",
+            "I need to see a specialist": "Doctor / Specialist Appointments",
+            "My insurance claim was denied": "Claim Rejection Explanations",
+            "Where can I find a programming course?": "Programming Courses",
+            "How can I open a bank account?": "Bank Account Opening Requirements",
+        }
+        from onedesk.catalog import BY_ID
+        for question, expected in examples.items():
+            with self.subTest(question=question):
+                result = respond(question, "Pakistan")
+                self.assertEqual(BY_ID[result["service_id"]].name, expected)
+
+    def test_focus_location_and_topic_switch(self):
+        first = respond("How much does a student visa cost in Canada?", "Pakistan")
+        self.assertEqual(first["focus"], "fees")
+        self.assertIn("confirm", first["message"].lower())
+        birth = respond("My child needs proof of birth in California, United States", "Pakistan")
+        self.assertEqual((birth["country"], birth["region"]), ("United States", "California"))
+        follow = respond("What documents do I need?", "Pakistan", previous_id=birth["service_id"],
+                         previous_country=birth["country"], previous_region=birth["region"])
+        self.assertEqual(follow["service_id"], birth["service_id"])
+        self.assertEqual(follow["region"], "California")
+        switched = respond("How much does a student visa cost?", "Pakistan", previous_id=birth["service_id"])
+        self.assertNotEqual(switched["service_id"], birth["service_id"])
+
     def test_greetings_and_location(self):
         self.assertEqual(respond("Hi", "Pakistan")["intent"], "greeting")
         self.assertEqual(respond("I need a passport", "")["intent"], "location")
@@ -32,6 +64,18 @@ class RoutingTests(unittest.TestCase):
         followup = respond("What documents do I need?", "Pakistan", previous_id=first["service_id"],
                            previous_country=first["country"])
         self.assertEqual(followup["country"], "United Kingdom")
+
+    def test_student_visa_context_for_prerequisite_and_tracking(self):
+        first = respond("How can I apply for a student visa?", "Pakistan")
+        for question in ("What documents do I need?", "What if my passport is expired?",
+                         "How can I track my application?", "What should I do next?"):
+            with self.subTest(question=question):
+                result = respond(question, "Pakistan", previous_id=first["service_id"],
+                                 previous_country=first["country"])
+                self.assertEqual(result["service_id"], first["service_id"])
+        roman = respond("Mujhe student visa ke liye kya documents chahiye?", "Pakistan")
+        self.assertEqual(roman["service_id"], first["service_id"])
+        self.assertEqual(roman["language"], "Roman Urdu")
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,10 +1,11 @@
 """Route a question to a catalog guide and explain its scope."""
 import re
-from difflib import SequenceMatcher
 import pycountry
 from .reference import OLD_SERVICES, URDU_GUIDES
 from .catalog import CATALOG, BY_ID
 from .sources import sources_for
+from .intent import question_focus, rank_services, terms, contains_phrase
+from .locations import REGIONS, CITY_SUGGESTIONS
 
 COUNTRY_ALIASES = {"uk": "United Kingdom", "britain": "United Kingdom", "usa": "United States",
                    "us": "United States", "pakistan": "Pakistan", "پاکستان": "Pakistan"}
@@ -32,6 +33,53 @@ ALIASES = {
     "Marriage Certificates": ["marriage certificate"],
     "Death Certificates": ["death certificate"],
 }
+ALIASES.update({
+    "Passport Issuance / Renewal": ["passport", "renew my passport", "passport renewal", "new passport", "پاسپورٹ", "passport banwana"],
+    "Student Visas": ["student visa", "study permit", "study abroad visa", "طالب علم ویزا", "اسٹوڈنٹ ویزا", "student visa lagana"],
+    "Work Visas / Work Permits": ["work visa", "work permit", "permission to work abroad", "skilled worker"],
+    "Family / Spouse / Dependent Visas": ["spouse visa", "family visa", "dependent visa", "join my spouse"],
+    "Permanent Residency": ["permanent residence", "permanent resident", "pr status"],
+    "Citizenship / Naturalisation": ["citizenship", "naturalization", "naturalisation"],
+    "Visa Application Tracking": ["track my visa", "visa status", "visa tracking"],
+    "Birth Certificates": ["birth certificate", "birth registration", "register a birth", "proof of birth", "birth record", "پیدائش", "paidaish", "birth ka certificate"],
+    "Driving Licence": ["driving license", "driver license", "driving licence", "learn to drive"],
+    "Tax Registration / Tax Return Guidance": ["tax return", "tax filing", "file taxes", "tax registration"],
+    "University Scholarships": ["university scholarship", "college scholarship"],
+    "Fully Funded Scholarships": ["fully funded scholarship", "full funding for study"],
+    "Need-Based Scholarships": ["need based scholarship", "financial need scholarship"],
+    "Student Loans": ["student loan", "borrow for tuition"],
+    "Medical Reports / Records Requests": ["medical records", "medical report", "patient records"],
+    "Doctor / Specialist Appointments": ["specialist appointment", "doctor appointment", "see a specialist"],
+    "Health Insurance": ["health insurance", "medical insurance"],
+    "Travel Insurance": ["travel insurance", "trip insurance"],
+    "Vehicle Insurance": ["car insurance", "vehicle insurance"],
+    "Insurance Claims": ["insurance claim", "file a claim", "travel insurance claim", "health insurance claim", "car insurance claim"],
+    "Claim Rejection Explanations": ["claim rejected", "claim denied", "claim was denied", "claim was rejected", "insurance claim was denied", "insurance rejection"],
+    "Transcript Requests": ["academic transcript", "request transcripts"],
+    "CV / Resume Analysis": ["review my cv", "review my resume", "analyse my cv"],
+    "Cover Letter Generation": ["cover letter"],
+    "Bank Account Opening Requirements": ["open a bank account", "bank account", "banking account"],
+    "Address Change Registration": ["change my address", "update my address"],
+    "Name Correction Procedures": ["correct my name", "change my name"],
+    "Utility Bill Guidance": ["utility bill", "electricity bill", "water bill"],
+    "Lost Document Replacement": ["replace a lost document", "lost document replacement"],
+    "Appointment Scheduling": ["schedule an appointment", "book an appointment"],
+    "Vehicle Registration": ["register my car", "register a vehicle", "car registration"],
+    "Voter Registration": ["register to vote", "voter register"],
+    "Unemployment Benefits": ["unemployment benefit", "lost my job benefits"],
+    "Pension Services": ["claim my pension", "pension application"],
+    "Vaccination Records": ["vaccine record", "vaccination certificate", "immunization record"],
+    "Medical Referral Letters": ["medical referral", "referral letter from doctor"],
+    "Hospital / Clinic Search": ["find a hospital", "find a clinic"],
+    "Marriage Certificates": ["marriage certificate", "proof of marriage"],
+    "Death Certificates": ["death certificate", "proof of death"],
+    "Student Loans": ["student loan", "borrow for tuition"],
+    "Job Search": ["find a job", "job openings", "job vacancies", "نوکری", "naukri", "job chahiye"],
+    "Interview Preparation": ["prepare for an interview", "interview tips"],
+    "Language Courses": ["learn a language", "language classes"],
+    "Government Scholarships": ["government scholarship", "public scholarship"],
+    "Document Translation": ["translate a document", "document translation"],
+})
 OLD_MAP = {
     "Birth Certificates": "birth", "Passport Issuance / Renewal": "passport",
     "Passport-Related Documents": "passport", "National Identity Registration": "cnic",
@@ -74,6 +122,8 @@ def country_in_text(text):
         if re.search(r"(?<!\w)" + re.escape(name.casefold()) + r"(?!\w)", lowered):
             return name
     for alias, country in COUNTRY_ALIASES.items():
+        if alias == "us" and not re.search(r"\bUS\b|\bU\.S\.?(?:\s|$)", text):
+            continue
         if re.search(r"(?<!\w)" + re.escape(alias) + r"(?!\w)", lowered):
             return country
     return ""
@@ -82,21 +132,35 @@ def route(question, previous_id=None):
     q = question.casefold().strip()
     if re.fullmatch(r"(hi|hello|hey|salam|assalamualaikum|السلام علیکم)[! .]*", q):
         return {"intent": "greeting"}
-    followup = any(x in q for x in ("what if", "what documents", "missing", "how do i get it",
-                                      "next step", "previous", "kon se documents", "کیا ہوگا"))
-    scores = []
-    for service in CATALOG:
-        phrases = [service.name.casefold(), *ALIASES.get(service.name, [])]
-        score = max((len(p.split()) * 5 + len(p) / 100 for p in phrases if p.casefold() in q), default=0)
-        if score:
-            scores.append((score, service.id))
+    focus = question_focus(question)
+    if previous_id in BY_ID:
+        # These questions refer to the current task without naming a new service.
+        generic_followup = re.fullmatch(
+            r"(?:what documents (?:do i need|are (?:needed|required))|"
+            r"(?:how (?:can|do) i )?(?:track|check)(?: the status of)? my application|"
+            r"what should i do next|what do i do next)[\s?!.,]*", q)
+        component_followup = ("what if" in q and "passport" in q and "expir" in q
+                              and BY_ID[previous_id].category == "Visa & Immigration")
+        if generic_followup or component_followup:
+            return {"intent": "followup", "service_id": previous_id}
+    followup = (focus != "general" or any(x in q for x in
+                ("what if", "what about", "previous", "next step", "and for", "how do i get it", "کیا ہوگا")))
+    ranked = rank_services(question, CATALOG, ALIASES)
+    best = ranked[0] if ranked else None
     if followup and previous_id in BY_ID:
-        previous = BY_ID[previous_id]
-        if not scores or any(word in q for word in ("previous", "missing", "what if")):
-            return {"intent": "followup", "service_id": previous.id}
-    if scores:
-        return {"intent": "guide", "service_id": max(scores)[1]}
-    return {"intent": "clarify"}
+        # A missing item can name another service without changing the subject.
+        confident_new_topic = (best and best[1] == 0 and best[2] >= 3.2 and
+                               (len(ranked) < 2 or best[2] - ranked[1][2] >= 0.65))
+        if not best or best[0] == previous_id or focus == "missing" or (best[1] == 0 and not confident_new_topic):
+            return {"intent": "followup", "service_id": previous_id}
+    if not best:
+        return {"intent": "clarify"}
+    sid, exact, weight = best
+    runner = ranked[1] if len(ranked) > 1 else None
+    if (not exact and (weight < 2.8 or (runner and weight - runner[2] < 0.65))) or (
+            exact == 1 and runner and runner[1] == 1 and abs(weight - runner[2]) < 0.3):
+        return {"intent": "clarify", "choices": [x[0] for x in ranked[:3]]}
+    return {"intent": "guide", "service_id": sid}
 
 def make_guide(service, country, region="", city=""):
     sources = sources_for(service, country, region, city) if country else []
@@ -139,25 +203,75 @@ def display_guide(guide, service, language):
     result["translated"] = True
     return result
 
-def respond(question, country, region="", city="", previous_id=None, language="English", previous_country=None):
+def resolve_location(question, country, region, city):
+    explicit = country_in_text(question)
+    if explicit and explicit != country:
+        country, region, city = explicit, "", ""
+    words = terms(question)
+    for (nation, area), cities in CITY_SUGGESTIONS.items():
+        if nation == country:
+            for place in cities:
+                if contains_phrase(words, terms(place)):
+                    return country, area, place
+    for area in REGIONS.get(country, []):
+        if contains_phrase(words, terms(area)):
+            return country, area, city if area == region else ""
+    return country, region, city
+
+
+def focused_answer(guide, focus):
+    if focus == "missing":
+        return guide["missing"]
+    if focus == "documents":
+        return "Preparation checklist (confirm with the authority):\n" + "\n".join("- " + d for d in guide["documents"])
+    if focus == "sources":
+        links = [f'{s["kind"]} · {s["title"]}: {s["url"]}' for s in guide["sources"] if s["scope_confirmed"]]
+        return "Registered official links (confirm current instructions):\n" + "\n".join(links) if links else "Verification Needed. No matching official link is registered for this jurisdiction."
+    if focus in ("fees", "time", "tracking", "eligibility", "visit"):
+        return guide[focus]
+    if focus == "steps":
+        return "\n".join(f"{i}. {step}" for i, step in enumerate(guide["steps"], 1))
+    return guide["first_action"] + "\n\nPreparation items: " + ", ".join(guide["documents"]) + ". Confirm the current requirements with the authority."
+
+
+def respond(question, country, region="", city="", previous_id=None, language="English", previous_country=None,
+            previous_region="", previous_city=""):
+    if re.search(r"[\u0600-\u06ff]", question):
+        language = "Urdu"
+    elif len(set(re.findall(r"\b(?:mujhe|ke liye|chahiye|kaise|kon se|kaghazat|banwana)\b", question.casefold()))) >= 2:
+        language = "Roman Urdu"
     intent = route(question, previous_id)
     if intent["intent"] == "greeting":
         message = "السلام علیکم! ملک منتخب کریں اور اپنی مطلوبہ خدمت بتائیں۔" if language == "Urdu" else "Hello! Choose a country and tell me which service you need."
         return {"message": message, "intent": "greeting"}
     if intent["intent"] == "clarify":
-        return {"message": "Which service do you need? Try a passport, student visa, scholarship or appointment.", "intent": "clarify"}
-    effective = country_in_text(question) or (previous_country if intent["intent"] == "followup" else "") or country
+        choices = [BY_ID[s].name for s in intent.get("choices", []) if s in BY_ID]
+        message = ("Which service do you mean? " + ", ".join(choices) + "?") if choices else "Which service do you need? Try a passport, student visa, scholarship or appointment."
+        if language == "Urdu":
+            message = "براہ کرم بتائیں کہ آپ کو کس خدمت کے بارے میں معلومات چاہیے۔" + (" " + ", ".join(choices) if choices else "")
+        return {"message": message, "intent": "clarify"}
+    if intent["intent"] == "followup" and previous_country:
+        country, region, city = previous_country, previous_region, previous_city
+    effective, region, city = resolve_location(question, country, region, city)
     if not effective:
         return {"message": "Select a country to see location-aware guidance.", "intent": "location"}
-    if effective != country:
-        region, city = "", ""
     service = BY_ID[intent["service_id"]]
     guide = make_guide(service, effective, region, city)
-    message = guide["first_action"]
-    if intent["intent"] == "followup" or any(x in question.casefold() for x in ("don't have", "do not have", "missing", "what if")):
-        message = guide["missing"] if any(w in question.casefold() for w in ("missing", "previous", "what if")) else "Here is the preparation checklist for your previous service."
-        if "don't have" in question.casefold() or "do not have" in question.casefold():
-            message = guide["missing"]
+    focus = question_focus(question)
+    message = focused_answer(guide, focus)
     if language == "Urdu":
-        message = "متعلقہ ادارے سے موجودہ شرائط کی تصدیق کریں۔ ذیل میں ابتدائی فہرست دیکھیں۔" if intent["intent"] != "followup" else "گم شدہ دستاویز کے لیے جاری کرنے والے ادارے سے متبادل طریقہ معلوم کریں۔"
-    return {"message": message, "intent": intent["intent"], "service_id": service.id, "guide": guide, "country": effective}
+        translated = display_guide(guide, service, language)
+        if focus == "missing":
+            message = "گم شدہ دستاویز کے لیے جاری کرنے والے ادارے سے متبادل طریقہ معلوم کریں۔"
+        elif focus == "documents":
+            message = "ابتدائی دستاویزات کی فہرست\n" + "\n".join("- " + d for d in translated["documents"])
+        elif focus == "steps":
+            message = "درخواست کے ابتدائی مراحل\n" + "\n".join(f"{i}. {step}" for i, step in enumerate(translated["steps"], 1))
+        elif focus in ("fees", "time", "eligibility", "visit", "tracking"):
+            message = "موجودہ شرائط کی تصدیق متعلقہ ادارے سے کریں۔\n" + translated.get(focus, guide[focus])
+        elif focus == "sources":
+            message = "سرکاری معلومات کے روابط رہنمائی میں دیکھیں۔\n" + message
+        else:
+            message = "متعلقہ ادارے سے موجودہ شرائط کی تصدیق کریں۔\n" + guide["first_action"]
+    return {"message": message, "intent": intent["intent"], "service_id": service.id, "guide": guide,
+            "country": effective, "region": region, "city": city, "language": language, "focus": focus}
