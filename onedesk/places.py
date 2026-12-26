@@ -1,6 +1,7 @@
 """Optional Google Places Text Search. Results must not be persisted."""
 from .discovery import DiscoveryError, _safe_url, distance_km
 from .config import setting
+from .healthcare import MAP_TERMS, SPECIALTIES, healthcare_evidence
 from urllib.parse import urlencode
 import httpx
 import re
@@ -39,9 +40,16 @@ EVIDENCE = {
     "dermatology": r"dermatolog|skin|haut(?:arzt|ärzt)",
     "government_hospital": r"government|public|district headquarters|tehsil headquarters|\bDHQ\b|\bTHQ\b|Mayo Hospital|Jinnah Hospital",
 }
+for specialty, terms in MAP_TERMS.items():
+    QUERY_NAMES.setdefault(specialty, SPECIALTIES[specialty][1])
+    EVIDENCE[specialty] = SPECIALTIES[specialty][2]
 
 def relevant(kind, name, types):
     text = name.casefold()
+    if kind in MAP_TERMS:
+        tags = {"healthcare": "doctor" if "doctor" in types else
+                "clinic" if "medical_clinic" in types else "hospital" if "hospital" in types else ""}
+        return healthcare_evidence(kind, name, tags)
     if kind == "doctor":
         return (not any(t in types for t in ("hospital", "medical_clinic", "pharmacy"))
                 and not re.search(r"hospital|clinic|pharmacy|laborator", text)

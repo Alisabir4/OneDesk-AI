@@ -16,6 +16,7 @@ from .assistant import COUNTRIES
 from .locations import REGIONS
 from .discovery import conversation_context, extract_intent
 from .discovery_ui import run_discovery, show_discovery, remember_discovery, restore_discovery
+from .healthcare import is_booking_followup, needs_booking_clarification, needs_provider_clarification
 
 STATUSES = ["Not Started", "Documents Pending", "Ready to Apply", "Submitted", "Under Review",
             "Additional Documents Required", "Approved", "Rejected", "Completed"]
@@ -168,20 +169,42 @@ def chat(workspace, state, prefs):
         previous_discovery = conversation_context(state["chat"])
         local = extract_intent(question, prefs["country"], prefs["city"], previous=previous_discovery)
         routing_question = question
+        if not local and (needs_booking_clarification(question) or needs_provider_clarification(question)):
+            state["chat"].append({"question": question,
+                                  "message": "Which type of provider do you need, and in which city?",
+                                  "mode": "Local search", "service_id": None})
+            state["chat"] = state["chat"][-60:]
+            save(workspace, state)
+            return
         if not local:
             previous_service = next((t.get("service_id") for t in reversed(state["chat"]) if t.get("service_id")), None)
             routing_question = interpret_question(question, prefs["language"], previous_service)
             local = extract_intent(routing_question, prefs["country"], prefs["city"], previous=previous_discovery)
         if local:
-            with st.spinner("Searching local providers"):
-                discovery = run_discovery(local, prefs["language"])
-            message = ("Mapped local providers are shown below." if discovery["providers"] else
-                       "No matching mapped providers were found. You can expand the search in Find Nearby.")
+            if not local.get("city") or not local.get("country"):
+                discovery = {"intent": local, "providers": [], "provider": "combined", "needs_location": True}
+                message = "Please provide the city and country for the provider search."
+            else:
+                discovery = None
+                if is_booking_followup(question) and state["chat"] and state["chat"][-1].get("discovery"):
+                    prior = restore_discovery(state["chat"][-1]["discovery"])
+                    if (prior and prior.get("providers") and all(
+                            prior["intent"].get(k) == local.get(k) for k in ("kind", "city", "country"))):
+                        discovery = prior
+                if discovery is None:
+                    with st.spinner("Searching local providers"):
+                        discovery = run_discovery(local, prefs["language"])
+                message = ("Mapped local providers are shown below." if discovery["providers"] else
+                           "No matching mapped providers were found. You can expand the search in Find Nearby.")
+                if discovery["providers"] and local.get("booking_requested"):
+                    message = ("Providers are shown below. Use a listed booking link or phone number to contact "
+                               "the provider. No appointment has been booked.")
             state["chat"].append({"question": question, "message": message, "mode": "Local search",
                                   "discovery": remember_discovery(discovery), "country": local["country"],
                                   "city": local["city"], "service_id": None})
             state["chat"] = state["chat"][-60:]
             save(workspace, state)
+            return
         previous = next((t for t in reversed(state["chat"]) if t.get("service_id")), {})
         result = respond(routing_question, prefs["country"], prefs["region"], prefs["city"], previous.get("service_id"),
                          prefs["language"], previous.get("country"), previous.get("region", ""), previous.get("city", ""),

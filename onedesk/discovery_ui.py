@@ -12,6 +12,7 @@ from .i18n import tr
 from .i18n import LANGUAGES
 from .config import setting
 from .places import search_places
+from .healthcare import SPECIALTIES
 
 SERVICE_TYPES = {
     "German language institute": "german", "English language centre": "english",
@@ -26,6 +27,8 @@ SERVICE_TYPES = {
     "Passport office": "passport_office", "Notary": "notary", "Translation service": "translator",
     "Bank": "bank", "Insurance office": "insurance",
 }
+SERVICE_TYPES.update({label: kind for kind, (_, label, _) in SPECIALTIES.items()
+                      if kind not in ("doctor", "hospital", "clinic", "dermatology", "dentist")})
 
 REASONS = {
     "mapped_location": "Mapped near the requested location.",
@@ -119,6 +122,9 @@ def run_discovery(intent, language, provider=None):
 def show_discovery(result, key):
     intent = result["intent"]
     providers = result.get("providers", [])
+    if result.get("needs_location"):
+        st.info(tr("Please provide the city and country for the provider search."))
+        return
     if intent.get("requested_city"):
         st.caption(tr("Nearby city search") + " · " + intent.get("city", "") + " · "
                    + tr("Requested city") + " · " + intent["requested_city"])
@@ -168,6 +174,19 @@ def show_discovery(result, key):
             if p.get("coordinate_source"):
                 st.caption(tr("Map coordinate source") + " · " + p["coordinate_source"])
             st.write(p["address"] or tr("Street address not listed"))
+            if intent.get("category") == "healthcare" or intent.get("kind") in SPECIALTIES:
+                if (re.search(r"hospital|clinic|cent(?:re|er)", p["name"], re.I)
+                        and not re.search(r"\bdr\.?\s|\bdoctor\b", p["name"], re.I)):
+                    st.caption(tr("Facility listing. An individual doctor is not identified in this record."))
+                for field, label in (("clinic", "Associated clinic or hospital"),
+                                     ("qualifications", "Listed qualifications"),
+                                     ("experience_years", "Listed years of experience"),
+                                     ("consultation_hours", "Listed consultation hours"),
+                                     ("opening_hours", "Listed facility opening hours")):
+                    if p.get(field):
+                        st.write(tr(label) + ": " + str(p[field]))
+                if not p.get("qualifications") or not p.get("experience_years"):
+                    st.caption(tr("Qualifications or experience are not fully listed. Confirm directly with the provider."))
             if p.get("location_label"):
                 st.caption(tr("Search area") + " · " + location_text(p["location_label"]))
             if p.get("search_stage") and not intent.get("requested_city"):
@@ -206,7 +225,9 @@ def show_discovery(result, key):
             if p["website"]:
                 st.link_button(tr("Website"), p["website"])
             if p["booking"]:
-                st.link_button(tr("Booking"), p["booking"])
+                st.link_button(tr("Book Appointment") if intent.get("kind") in SPECIALTIES else tr("Booking"), p["booking"])
+            elif intent.get("kind") in SPECIALTIES and not p.get("phone"):
+                st.caption(tr("No booking link or phone number is listed. Check the source for contact options."))
             st.link_button(tr("Directions"), p["directions"])
             st.link_button(tr("Source details") if source_type == "directory" else tr("Map source"), p["source"])
 
@@ -240,6 +261,9 @@ def nearby_page(workspace, state, prefs):
     if submit:
         intent = {"kind": SERVICE_TYPES[label], "city": city.strip(), "country": country.strip(),
                   "locality": locality.strip(), "budget": budget.strip(), "radius": radius}
+        if intent["kind"] in SPECIALTIES or intent["kind"] == "government_hospital":
+            intent["category"] = "healthcare"
+            intent["provider_type"] = SPECIALTIES.get(intent["kind"], (None, "Hospital", None))[1]
         with st.spinner(tr("Searching local providers")):
             provider = {"Combined search": "combined", "OpenStreetMap": "osm",
                         "Provider directories": "directory", "Google Places": "google"}[source]

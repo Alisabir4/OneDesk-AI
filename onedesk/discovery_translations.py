@@ -60,4 +60,10 @@ def discovery_translations():
     }
     for language, value in french.items():
         result[language]["French language institute"] = value
+    from .discovery_messages import HEALTH_KEYS, HEALTH_ROWS
+    for language, row in HEALTH_ROWS.items():
+        values = row.split("|")
+        if len(values) != len(HEALTH_KEYS):
+            raise ValueError("Invalid healthcare translation row: " + language)
+        result[language].update(zip(HEALTH_KEYS, values))
     return result

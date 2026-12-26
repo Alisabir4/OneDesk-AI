@@ -39,6 +39,41 @@ ROWS = {
     "Japanese": "Google Places は未設定です。OpenStreetMap と利用可能なディレクトリを検索しています。|検索の制限|出典|座標の出典|地図の点は記載された出典の座標を使用します。|確認済み座標がない事業者は地図に表示できません。|情報が不完全または古い可能性があります。サービスと連絡先を直接確認してください。|この地域に確認済みの一致結果はありません。範囲を広げるか近隣都市を検索してください。|一致する結果は3件未満です。|指定場所の近くに記録されています。|地図のタグまたは名称が指定の種類と一致します。|検索元がサービスと場所に対応する項目を返しました。利用可否を確認してください。|リンク先の一覧に掲載されています。|記録に関連する専門分野があります。現在の提供状況を確認してください。|公立または政府病院と記載されています。|名称が検索語と一致します。具体的なサービスを確認してください。|出典にウェブサイトが記載されています。|出典に電話番号が記載されています。|指定都市|15 km 以内|拡大検索範囲|近隣都市を検索|検索半径を拡大|拡大した地域検索|検索半径を拡大しました。|近隣都市の検索が完了しました。|近隣都市を特定できません。周辺検索で都市を入力してください。|地域の事業者を検索中|住所の記載なし|出典の詳細|国と都市を選択してください。|近隣都市検索を利用できません|近隣都市の地図検索を利用できません|OpenStreetMap 検索を利用できません|一覧検索を利用できません|Google 検索を利用できません|地域検索を更新|このセッションに結果がありません。再検索してください。",
 }
 
+HEALTH_KEYS = ("Cardiologist", "Gynecologist", "Pediatrician", "Eye specialist", "ENT specialist",
+               "Specialist", "General physician", "Associated clinic or hospital", "Listed qualifications",
+               "Listed years of experience", "Listed consultation hours", "Listed facility opening hours",
+               "Qualifications or experience are not fully listed. Confirm directly with the provider.",
+               "Facility listing. An individual doctor is not identified in this record.",
+               "Book Appointment", "Please provide the city and country for the provider search.",
+               "Which type of provider do you need, and in which city?",
+               "No booking link or phone number is listed. Check the source for contact options.")
+HEALTH_ROWS = {
+    "Urdu": "ماہر قلب|ماہر امراض زنانہ|ماہر اطفال|ماہر چشم|کان ناک گلے کا ماہر|ماہر|عام معالج|متعلقہ کلینک یا ہسپتال|درج شدہ اہلیت|درج شدہ تجربے کے سال|درج شدہ مشاورت کے اوقات|ادارے کے درج اوقات|اہلیت یا تجربہ مکمل درج نہیں۔ براہ راست تصدیق کریں۔|یہ ادارے کی فہرست ہے۔ انفرادی ڈاکٹر درج نہیں۔|ملاقات طے کریں|تلاش کے لیے شہر اور ملک بتائیں۔|کس قسم کا فراہم کنندہ چاہیے اور کس شہر میں؟|بکنگ لنک یا فون درج نہیں۔ رابطے کے لیے ماخذ دیکھیں۔",
+    "German": "Kardiologe|Gynäkologe|Kinderarzt|Augenarzt|HNO-Facharzt|Facharzt|Hausarzt|Zugehörige Klinik|Aufgeführte Qualifikationen|Angegebene Berufsjahre|Angegebene Sprechzeiten|Öffnungszeiten der Einrichtung|Qualifikationen oder Erfahrung sind nicht vollständig angegeben. Bitte direkt bestätigen.|Einrichtungseintrag. Kein einzelner Arzt ist genannt.|Termin buchen|Bitte Stadt und Land für die Suche angeben.|Welche Art von Anbieter benötigen Sie und in welcher Stadt?|Kein Buchungslink oder Telefon angegeben. Kontaktmöglichkeiten stehen gegebenenfalls in der Quelle.",
+    "French": "Cardiologue|Gynécologue|Pédiatre|Ophtalmologue|Spécialiste ORL|Spécialiste|Médecin généraliste|Clinique ou hôpital associé|Qualifications indiquées|Années d’expérience indiquées|Horaires de consultation indiqués|Horaires d’ouverture indiqués|Qualifications ou expérience incomplètes. Confirmez auprès du prestataire.|Fiche d’établissement. Aucun médecin individuel n’est identifié.|Prendre rendez-vous|Indiquez la ville et le pays pour la recherche.|Quel type de prestataire recherchez-vous et dans quelle ville ?|Aucun lien de réservation ni téléphone indiqué. Consultez la source.",
+    "Spanish": "Cardiólogo|Ginecólogo|Pediatra|Oftalmólogo|Especialista ORL|Especialista|Médico general|Clínica u hospital asociado|Títulos indicados|Años de experiencia indicados|Horario de consulta indicado|Horario del centro indicado|Los títulos o la experiencia no están completos. Confirme directamente.|Ficha de centro. No se identifica a un médico individual.|Reservar cita|Indique ciudad y país para buscar.|¿Qué tipo de proveedor necesita y en qué ciudad?|No figura enlace de reserva ni teléfono. Consulte la fuente.",
+    "Arabic": "طبيب قلب|طبيب نساء|طبيب أطفال|طبيب عيون|اختصاصي أنف وأذن وحنجرة|اختصاصي|طبيب عام|العيادة أو المستشفى المرتبط|المؤهلات المدرجة|سنوات الخبرة المدرجة|ساعات الاستشارة المدرجة|ساعات عمل المنشأة|المؤهلات أو الخبرة غير مكتملة. تحقق مباشرة من مقدم الخدمة.|هذه قائمة منشأة ولا تحدد طبيبًا بعينه.|احجز موعدًا|يرجى تحديد المدينة والبلد للبحث.|ما نوع مقدم الخدمة وفي أي مدينة؟|لا يوجد رابط حجز أو هاتف مدرج. راجع المصدر للتواصل.",
+    "Chinese (Simplified)": "心脏科医生|妇科医生|儿科医生|眼科医生|耳鼻喉科医生|专科医生|全科医生|所属诊所或医院|所列资质|所列从业年限|所列问诊时间|机构开放时间|资质或经验信息不完整，请直接确认。|此为机构条目，未列出具体医生。|预约挂号|请提供搜索城市和国家。|您需要哪类服务商，在哪个城市？|未列出预约链接或电话，请查看来源。",
+    "Hindi": "हृदय रोग विशेषज्ञ|स्त्री रोग विशेषज्ञ|बाल रोग विशेषज्ञ|नेत्र विशेषज्ञ|ईएनटी विशेषज्ञ|विशेषज्ञ|सामान्य चिकित्सक|संबंधित क्लिनिक या अस्पताल|सूचीबद्ध योग्यताएँ|सूचीबद्ध अनुभव वर्ष|सूचीबद्ध परामर्श समय|संस्थान के खुलने का समय|योग्यता या अनुभव की जानकारी अधूरी है। सीधे पुष्टि करें।|यह संस्थान की सूची है। किसी व्यक्तिगत डॉक्टर का नाम नहीं है।|अपॉइंटमेंट बुक करें|खोज के लिए शहर और देश बताएँ।|किस प्रकार का प्रदाता और किस शहर में चाहिए?|बुकिंग लिंक या फोन दर्ज नहीं है। संपर्क के लिए स्रोत देखें।",
+    "Portuguese": "Cardiologista|Ginecologista|Pediatra|Oftalmologista|Especialista ORL|Especialista|Clínico geral|Clínica ou hospital associado|Qualificações listadas|Anos de experiência listados|Horário de consulta listado|Horário da unidade|Qualificações ou experiência incompletas. Confirme diretamente.|Registro de unidade. Nenhum médico individual identificado.|Marcar consulta|Informe cidade e país para a busca.|Que tipo de prestador procura e em qual cidade?|Sem link de reserva ou telefone listado. Consulte a fonte.",
+    "Italian": "Cardiologo|Ginecologo|Pediatra|Oculista|Specialista ORL|Specialista|Medico di base|Clinica o ospedale associato|Qualifiche indicate|Anni di esperienza indicati|Orari di visita indicati|Orari della struttura|Qualifiche o esperienza incomplete. Conferma direttamente.|Scheda della struttura. Nessun medico individuale identificato.|Prenota visita|Indica città e paese per la ricerca.|Che tipo di fornitore cerchi e in quale città?|Nessun link di prenotazione o telefono indicato. Consulta la fonte.",
+    "Turkish": "Kardiyolog|Kadın hastalıkları uzmanı|Çocuk doktoru|Göz uzmanı|KBB uzmanı|Uzman|Aile hekimi|İlgili klinik veya hastane|Listelenen nitelikler|Listelenen deneyim yılı|Listelenen muayene saatleri|Tesis çalışma saatleri|Nitelik veya deneyim eksik. Doğrudan doğrulayın.|Tesis kaydı. Bireysel doktor belirtilmiyor.|Randevu al|Arama için şehir ve ülke belirtin.|Hangi tür sağlayıcıya ve hangi şehirde ihtiyacınız var?|Rezervasyon bağlantısı veya telefon yok. Kaynağa bakın.",
+    "Japanese": "循環器科医|婦人科医|小児科医|眼科医|耳鼻咽喉科医|専門医|一般医|関連する診療所・病院|掲載資格|掲載経験年数|掲載診察時間|施設の営業時間|資格または経験の情報が不完全です。直接確認してください。|施設の掲載情報です。個別の医師は特定されていません。|診察を予約|検索する都市と国を入力してください。|どの種類の提供者をどの都市で探しますか？|予約リンクや電話番号は未掲載です。出典を確認してください。",
+}
+BOOKING_NOTICE = {
+    "Urdu": "فراہم کنندہ سے رابطے کے لیے درج بکنگ لنک یا فون استعمال کریں۔ ابھی ملاقات طے نہیں ہوئی۔",
+    "German": "Nutzen Sie den Buchungslink oder die Telefonnummer des Anbieters. Es wurde kein Termin gebucht.",
+    "French": "Utilisez le lien de réservation ou le téléphone indiqué. Aucun rendez-vous n’a été pris.",
+    "Spanish": "Use el enlace de reserva o teléfono indicado. No se ha reservado ninguna cita.",
+    "Arabic": "استخدم رابط الحجز أو رقم الهاتف المدرج للتواصل. لم يتم حجز موعد.",
+    "Chinese (Simplified)": "请使用所列预约链接或电话联系服务商。尚未预约。",
+    "Hindi": "प्रदाता से संपर्क के लिए बुकिंग लिंक या फोन का उपयोग करें। कोई अपॉइंटमेंट बुक नहीं हुआ है।",
+    "Portuguese": "Use o link de reserva ou telefone indicado. Nenhuma consulta foi marcada.",
+    "Italian": "Usa il link di prenotazione o il telefono indicato. Nessuna visita è stata prenotata.",
+    "Turkish": "Listelenen rezervasyon bağlantısını veya telefonu kullanın. Randevu alınmadı.",
+    "Japanese": "掲載された予約リンクまたは電話で連絡してください。予約はまだ確定していません。",
+}
+
 CHAT_KEYS = ("Mapped local providers are shown below.",
              "No matching mapped providers were found. You can expand the search in Find Nearby.",
              "Local search", "Source · ", "Map source")
@@ -146,4 +181,10 @@ def discovery_messages():
         if len(details) != len(DETAIL_KEYS):
             raise ValueError("Invalid discovery detail translation row: " + language)
         result[language].update(zip(DETAIL_KEYS, details))
+        health = HEALTH_ROWS[language].split("|")
+        if len(health) != len(HEALTH_KEYS):
+            raise ValueError("Invalid healthcare translation row: " + language)
+        result[language].update(zip(HEALTH_KEYS, health))
+        result[language]["Providers are shown below. Use a listed booking link or phone number to contact the provider. No appointment has been booked."] = (
+            BOOKING_NOTICE[language])
     return result

@@ -12,6 +12,7 @@ from urllib.parse import urlencode, urlparse
 
 import httpx
 import pycountry
+from .healthcare import MAP_TERMS, SPECIALTIES, healthcare_evidence, healthcare_kind, is_booking_request
 
 OVERPASS = "https://overpass-api.de/api/interpreter"
 SOURCE = "https://www.openstreetmap.org"
@@ -64,6 +65,11 @@ TAGS = {
     "bank": ('["amenity"="bank"]',),
     "insurance": ('["office"="insurance"]',),
 }
+for specialty, terms in MAP_TERMS.items():
+    if specialty != "dermatology":
+        TAGS[specialty] = (f'["healthcare:speciality"~"{terms}",i]',
+                           f'["speciality"~"{terms}",i]')
+    TAGS[specialty] += (f'["healthcare:specialty"~"{terms}",i]', f'["specialty"~"{terms}",i]')
 
 NAME_PATTERNS = {
     "ielts": r"ielts", "german": r"german|deutsch|goethe",
@@ -74,7 +80,8 @@ NAME_PATTERNS = {
 }
 COUNTRY_HINTS = {"pakistan": "Pakistan", "پاکستان": "Pakistan", "uk": "United Kingdom",
                  "usa": "United States"}
-CITY_HINTS = {"wazirabad": "Wazirabad", "lahore": "Lahore", "لاہور": "Lahore",
+CITY_HINTS = {"wazirabad": "Wazirabad", "wazir abad": "Wazirabad", "لاہور": "Lahore",
+              "lahore": "Lahore",
               "وزیرآباد": "Wazirabad", "وزیر آباد": "Wazirabad"}
 
 
@@ -124,25 +131,36 @@ def extract_intent(question, country="", city="", locality="", previous=None):
                and (kind not in ("english", "german", "french") or
                     re.search(r"language|course|class|institute|cent(?:re|er)|school|lernen|sprach|cours|زبان|کورس|ادار|seekh|sikh", q))]
     # Specific hospital ownership must take precedence over a general hospital match.
+    health_kind = healthcare_kind(question)
     if re.search(r"government hospital|public hospital|govt\.? hospital|hôpital public|سرکاری ہسپتال", q):
         kind = "government_hospital"
+    elif health_kind:
+        kind = health_kind
+    elif is_booking_request(question) and (previous or {}).get("category") == "healthcare":
+        kind = previous.get("kind")
     elif matches:
         kind = matches[0][0]
     else:
         kind = None
     explicit_city, explicit_country = location_from_text(question)
     prev = previous or {}
-    follow = bool(re.search(r"\b(nearby|closer|there|those|these|more|same city|another|them|wider|expand|what about|and in)\b|وہاں|مزید|اور قریب", q))
+    follow = bool(re.search(r"\b(nearby|closer|there|those|these|more|same city|another|them|their|wider|expand|what about|and in)\b|وہاں|مزید|اور قریب", q))
+    if explicit_city and (previous or {}).get("category") == "healthcare" and not matches and not health_kind:
+        follow = True
     if re.search(r"\b(documents?|requirements?|eligibility|fees?|costs?|process|passport|application|timelines?)\b", q) and not kind:
         follow = False
     seeking = bool(re.search(r"\b(find|near|nearby|recommend|where|need|looking|search|mujhe|chahiye|suche|cherche|trouver)\b|بتائیں|چاہیے|تلاش", q))
-    if kind and not (seeking or explicit_city or follow or re.search(r"cent(?:re|er)|institute|school|course|sprachschule|institut|کورس|ادار", q)):
+    if kind and not (health_kind or seeking or explicit_city or follow or
+                     (is_booking_request(question) and (previous or {}).get("category") == "healthcare") or
+                     re.search(r"cent(?:re|er)|institute|school|course|sprachschule|institut|کورس|ادار", q)):
         return None
     if not kind and follow:
         kind = prev.get("kind")
     if not kind:
         return None
-    if kind in ("ielts", "german", "english"):
+    if kind in SPECIALTIES:
+        tags = (kind,)
+    elif kind in ("ielts", "german", "english"):
         tags = ("language_school", "training")
     else:
         tags = next(t for k, _, t in RULES if k == kind)
@@ -155,7 +173,10 @@ def extract_intent(question, country="", city="", locality="", previous=None):
         resolved_country = explicit_country or "Pakistan"
     budget = re.search(r"(?:budget|under|below|up to|بجٹ)\s*(?:of\s*)?([\w$€£,]+(?:\s*[\d,]+)?)", question, re.I)
     area = re.search(r"\b(?:area of|locality of|near the area of|in the area of)\s+([\w -]{2,60})(?:[,.?!]|$)", question, re.I)
-    return {"kind": kind, "tags": list(tags), "country": resolved_country,
+    return {"route": "LOCAL_SERVICE_DISCOVERY", "kind": kind, "tags": list(tags), "country": resolved_country,
+            "category": "healthcare" if kind in SPECIALTIES or kind == "government_hospital" else "local_services",
+            "provider_type": SPECIALTIES[kind][1] if kind in SPECIALTIES else kind,
+            "booking_requested": is_booking_request(question),
             "city": resolved_city, "locality": area.group(1).strip() if area else (locality or (prev.get("locality", "") if not explicit_city else "")),
             "budget": budget.group(1) if budget else prev.get("budget", ""),
             "preferences": question[:300], "radius": 50000 if re.search(r"expand|wider|larger radius", q) else 30000}
@@ -244,6 +265,8 @@ def resolve_city(city, country, cache_bucket):
 def _match(kind, tags):
     name = " ".join(str(tags.get(k, "")) for k in ("name", "name:en", "official_name"))
     evidence = name + " " + " ".join(str(tags.get(k, "")) for k in ("description", "course", "education"))
+    if kind in MAP_TERMS:
+        return healthcare_evidence(kind, name, tags)
     if kind == "doctor":
         institution = re.search(r"hospital|clinic|pharmacy|laborator|hospital|کلینک|ہسپتال", name, re.I)
         person = re.search(r"\bdr\.?\s|\bdoctor\b|\bphysician\b|arzt|médecin|ڈاکٹر", name, re.I)
@@ -289,7 +312,9 @@ def _search(kind, city, country, radius, locality, cache_bucket):
         if distance_km(lat, lon, local_lat, local_lon) > 40:
             raise DiscoveryError("The locality does not appear to be near the selected city.")
         lat, lon = local_lat, local_lon
-    types = ("language_school", "training") if kind in ("ielts", "german", "english", "french") else next(t for k, _, t in RULES if k == kind)
+    types = ((kind,) if kind in MAP_TERMS else
+             ("language_school", "training") if kind in ("ielts", "german", "english", "french")
+             else next(t for k, _, t in RULES if k == kind))
     filters = tuple(dict.fromkeys(f for t in types for f in TAGS[t]))
     specific_language = kind in ("ielts", "german", "english", "french")
     patterns = {
@@ -306,7 +331,7 @@ def _search(kind, city, country, radius, locality, cache_bucket):
                 clauses += f'nwr(around:{radius},{lat:.6f},{lon:.6f}){f}["{field}"~{pattern},i];'
         else:
             clauses += f'nwr(around:{radius},{lat:.6f},{lon:.6f}){f};'
-    if kind in NAME_PATTERNS or kind == "dermatology":
+    if kind in NAME_PATTERNS or kind in MAP_TERMS:
         expanded = {
             "german": "german|deutsch|goethe|sprachschule|language academy|language centre|language center",
             "english": "english|language academy|language centre|language center",
@@ -314,7 +339,7 @@ def _search(kind, city, country, radius, locality, cache_bucket):
             "ielts": "ielts|language academy|language centre|language center",
             "dermatology": "dermatolog|skin clinic|skin hospital|skin specialist|hautartzt",
         }
-        pattern = patterns.get(kind) or expanded.get(kind, NAME_PATTERNS.get(kind, ""))
+        pattern = patterns.get(kind) or MAP_TERMS.get(kind) or expanded.get(kind, NAME_PATTERNS.get(kind, ""))
         for tag in ("name", "name:en", "description"):
             clauses += f'nwr(around:{radius},{lat:.6f},{lon:.6f})["{tag}"~{_quote(pattern)},i];'
     elements = _query(f'[out:json][timeout:15];({clauses});out center tags 500;')
@@ -335,7 +360,11 @@ def _search(kind, city, country, radius, locality, cache_bucket):
                         "city": tags.get("addr:city", ""), "phone": tags.get("contact:phone") or tags.get("phone", ""),
                         "website": website, "booking": booking, "source": source,
                         "lat": a, "lon": b, "distance_km": round(distance_km(lat, lon, a, b), 2),
-                        "services": tags.get("healthcare:speciality") or tags.get("speciality") or "",
+                        "services": (tags.get("healthcare:speciality") or tags.get("speciality")
+                                     or tags.get("healthcare:specialty") or tags.get("specialty") or ""),
+                        "clinic": tags.get("healthcare:clinic") or "",
+                        "qualifications": tags.get("qualification") or tags.get("doctor:qualification") or "",
+                        "opening_hours": tags.get("opening_hours") or "",
                         "directions": "https://www.openstreetmap.org/directions?" + urlencode({"to": f"{a},{b}"}),
                         "public_evidence": kind == "government_hospital", "source_type": "osm",
                         "location_label": tags.get("addr:city") or "Near " + city + " (city boundary unconfirmed)"})
@@ -388,7 +417,9 @@ def explain_providers(intent, providers, language, source="osm"):
                       "messages": [
                         {"role": "system", "content": "Select the most relevant allowed reason codes for each provider. Return JSON {\"reasons\": {\"provider_id\": [\"code\"]}}. Use only codes supplied for that ID. Do not add names or facts."},
                         {"role": "user", "content": json.dumps({"service": intent["kind"], "language": language,
-                          "providers": [{"id": p["id"], "name": p["name"], "distance_km": p.get("distance_km"),
+                          "providers": [{**{k: p[k] for k in ("id", "name", "source", "services", "clinic",
+                              "qualifications", "experience_years", "consultation_hours", "opening_hours",
+                              "distance_km") if p.get(k) is not None},
                                          "allowed": reasons[p["id"]]} for p in providers[:12]]}, ensure_ascii=False)}]},
                 timeout=20)
             response.raise_for_status()
