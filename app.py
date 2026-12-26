@@ -1,4 +1,5 @@
-import streamlit as st
+from onedesk.i18n import (LANGUAGES, apply_direction, language_name, localized_streamlit as st,
+                          set_language, valid_language)
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -11,6 +12,7 @@ from onedesk.storage import Workspace, initial_state
 from onedesk.ui import NAV, NAV_ICONS, brand, hero, label, styles
 from onedesk.visuals import VIEWS, nav_header
 from onedesk.catalog import CATEGORIES
+from onedesk.discovery_ui import nearby_page
 
 st.set_page_config(page_title="OneDesk AI", page_icon="◈", layout="wide", initial_sidebar_state="collapsed")
 styles()
@@ -72,10 +74,16 @@ def apply_navigation_query():
         if view == "services" and category in CATEGORIES:
             st.session_state["selected_category"] = category
             st.session_state.pop("selected_service", None)
-    if language in ("English", "Urdu"):
+    if language in LANGUAGES:
         st.session_state["language"] = language
+        # Consume the language action so a later refresh cannot restore an old choice.
+        del st.query_params["lang"]
+        st.session_state["_navigation_query"] = (view, category, "")
 
 apply_navigation_query()
+st.session_state["language"] = valid_language(st.session_state["language"])
+set_language(st.session_state["language"])
+apply_direction(st.session_state["language"])
 
 def reset_location():
     st.session_state["region"] = ""
@@ -84,11 +92,20 @@ def reset_location():
 def reset_city():
     st.session_state["city"] = ""
 
+def select_navigation(widget_key):
+    st.session_state["nav"] = st.session_state[widget_key]
+
 def render_sidebar(workspace):
     with st.sidebar:
         brand()
         language = st.session_state["language"]
-        st.radio("Navigation", NAV, key="nav", format_func=lambda x: NAV_ICONS[NAV.index(x)] + "  " + label(x, language))
+        # Streamlit includes formatted option labels in widget identity. Keep the
+        # canonical page separately so a translated widget cannot reset it.
+        navigation_key = "navigation_widget_" + language
+        st.session_state[navigation_key] = st.session_state["nav"]
+        st.radio("Navigation", NAV, key=navigation_key,
+                 format_func=lambda x: NAV_ICONS[NAV.index(x)] + "  " + label(x, language),
+                 on_change=select_navigation, args=(navigation_key,))
         st.divider()
         st.markdown("**Location & language**")
         st.selectbox("Country", ["", *COUNTRIES], key="country", format_func=lambda x: x or "Select a country", on_change=reset_location)
@@ -101,7 +118,7 @@ def render_sidebar(workspace):
         if st.session_state["city"] and st.session_state["city"] not in cities:
             cities.append(st.session_state["city"])
         st.selectbox("City", ["", *cities], key="city", accept_new_options=True, placeholder="Select or enter a city")
-        st.selectbox("Language", ["English", "Urdu"], key="language")
+        st.selectbox("Language", list(LANGUAGES), key="language", format_func=language_name)
         st.caption("Shared demo workspace")
         st.caption("PostgreSQL storage" if workspace.url else "Local SQLite storage")
 
@@ -114,6 +131,15 @@ if prefs != state["preferences"]:
     persist(workspace, state)
 
 nav_header(st.session_state["nav"], prefs["language"])
+
+def change_header_language():
+    st.session_state["language"] = valid_language(st.session_state["header_language"])
+
+# The header control replaces the HTML link menu. Its callback updates the same
+# preference used by the sidebar, settings, and the assistant.
+st.session_state["header_language"] = prefs["language"]
+st.selectbox("Language", list(LANGUAGES), key="header_language",
+             format_func=language_name, on_change=change_header_language, width=240)
 
 def apply_settings():
     updated = {key: st.session_state["settings_" + key] for key in ("country", "region", "city", "language")}
@@ -129,7 +155,8 @@ def settings_page():
         st.selectbox("Country", ["", *COUNTRIES], index=["", *COUNTRIES].index(prefs["country"]), key="settings_country")
         st.text_input("Region", value=prefs["region"], key="settings_region")
         st.text_input("City", value=prefs["city"], key="settings_city")
-        st.selectbox("Language", ["English", "Urdu"], index=["English", "Urdu"].index(prefs["language"]), key="settings_language")
+        st.selectbox("Language", list(LANGUAGES), index=list(LANGUAGES).index(prefs["language"]),
+                     key="settings_language", format_func=language_name)
         st.form_submit_button("Save preferences", on_click=apply_settings)
     st.subheader("Workspace data")
     st.write("This demo uses one shared workspace. Uploaded files are processed in memory. Comparison metadata and manually entered records are stored in the workspace.")
@@ -155,7 +182,8 @@ def about_page():
 routes = {"Dashboard": pages.dashboard, "AI Assistant": pages.chat, "Explore Services": pages.explore,
           "My Documents": pages.documents, "My Applications": pages.applications,
           "Reminders & Deadlines": pages.reminders, "Saved Services": pages.saved,
-          "Global Hub": pages.global_hub, "Resources": pages.resources, "Contact": pages.contact}
+          "Global Hub": pages.global_hub, "Resources": pages.resources, "Contact": pages.contact,
+          "Find Nearby": nearby_page}
 page = st.session_state["nav"]
 if page == "Settings":
     settings_page()

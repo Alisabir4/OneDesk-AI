@@ -2,11 +2,12 @@
 import html
 from urllib.parse import urlencode
 import streamlit as st
+from .i18n import LANGUAGES, language_name, tr
 
 VIEWS = {"home": "Dashboard", "services": "Explore Services", "assistant": "AI Assistant",
          "documents": "My Documents", "applications": "My Applications", "reminders": "Reminders & Deadlines",
          "saved": "Saved Services", "settings": "Settings", "about": "About OneDesk AI",
-         "global": "Global Hub", "resources": "Resources", "contact": "Contact"}
+         "global": "Global Hub", "resources": "Resources", "contact": "Contact", "nearby": "Find Nearby"}
 SLUGS = {v: k for k, v in VIEWS.items()}
 
 ICONS = {
@@ -33,19 +34,17 @@ def nav_header(page, language):
              ("Global Hub", "global"), ("Resources", "resources"), ("Contact", "contact")]
     def nav_link(title, view):
         active = " active" if slug == view else ""
-        return f'<a class="od-nav-link{active}" href="{link(view)}">{title}</a>'
+        return f'<a class="od-nav-link{active}" href="{link(view)}">{html.escape(tr(title, language))}</a>'
     desktop = "".join(nav_link(t, v) for t, v in links)
     mobile = "".join(nav_link(t, v) for t, v in links + [("AI Assistant", "assistant"),
               ("My Documents", "documents"), ("My Applications", "applications"),
-              ("Reminders", "reminders"), ("Saved Services", "saved"), ("Settings", "settings")])
-    languages = (f'<a href="{link(slug, lang="English")}">English</a>'
-                 f'<a href="{link(slug, lang="Urdu")}">اردو</a>')
+              ("Reminders", "reminders"), ("Saved Services", "saved"), ("Find Nearby", "nearby"), ("Settings", "settings")])
     st.html(f'''<div class="od-topbar">
       <a class="od-logo" href="{link("home")}"><span class="od-logo-mark">{icon("atom", 32)}</span><span>OneDesk <b>AI</b></span></a>
       <nav class="od-desktop-nav" aria-label="Main navigation">{desktop}</nav>
-      <div class="od-nav-actions"><details class="od-language"><summary>{"UR" if language == "Urdu" else "EN"} <span>⌄</span></summary><div>{languages}</div></details>
-      <a class="od-cta" href="{link("assistant")}">Try OneDesk AI Free</a>
-      <details class="od-mobile-menu"><summary>☰ <span>Menu</span></summary><nav aria-label="Mobile navigation">{mobile}</nav></details></div>
+      <div class="od-nav-actions">
+      <a class="od-cta" href="{link("assistant")}">{html.escape(tr("Try OneDesk AI Free", language))}</a>
+      <details class="od-mobile-menu"><summary>☰ <span>{html.escape(tr("Menu", language))}</span></summary><nav aria-label="Mobile navigation">{mobile}</nav></details></div>
     </div>''')
 
 FEATURES = [
@@ -60,7 +59,7 @@ FEATURES = [
 
 def featured_cards():
     cards = "".join(f'<a class="od-feature od-tone-{i % 3}" href="{link(view, **params)}">'
-                    f'<span>{icon(symbol, 38)}</span><strong>{html.escape(title)}</strong></a>'
+                    f'<span>{icon(symbol, 38)}</span><strong>{html.escape(tr(title))}</strong></a>'
                     for i, (symbol, title, view, params) in enumerate(FEATURES))
     st.html(f'<div class="od-feature-grid">{cards}</div>')
 
@@ -70,10 +69,10 @@ def quick_links():
              ("file", "Document AI", "documents", {}),
              ("gov", "Gov Services", "services", {"category": "Government & Public Services"}),
              ("career", "Careers", "services", {"category": "Jobs & Employment"})]
-    links = "".join(f'<a href="{link(view, **params)}">{icon(symbol, 14)} {title}</a>'
+    links = "".join(f'<a href="{link(view, **params)}">{icon(symbol, 14)} {html.escape(tr(title))}</a>'
                     for symbol, title, view, params in items)
     st.html(f'<div class="od-quick-links">{links}</div>')
 
 def section_title(title, subtitle=""):
-    st.markdown(f'<div class="od-section-title"><span>✦</span><h2>{html.escape(title)}</h2></div>'
-                + (f'<p class="od-section-sub">{html.escape(subtitle)}</p>' if subtitle else ""), unsafe_allow_html=True)
+    st.markdown(f'<div class="od-section-title"><span>✦</span><h2>{html.escape(tr(title))}</h2></div>'
+                + (f'<p class="od-section-sub">{html.escape(tr(subtitle))}</p>' if subtitle else ""), unsafe_allow_html=True)

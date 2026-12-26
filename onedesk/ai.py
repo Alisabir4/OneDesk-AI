@@ -3,6 +3,39 @@ import json
 import re
 import httpx
 from .config import setting
+from .catalog import BY_ID
+from .i18n import tr
+
+
+def interpret_question(question, language, previous_id=None):
+    """Normalize a multilingual question for the existing catalog router."""
+    if language == "English" and question.isascii():
+        return question
+    key = setting("GROQ_API_KEY")
+    if key:
+        try:
+            response = httpx.post("https://api.groq.com/openai/v1/chat/completions",
+                headers={"Authorization": "Bearer " + key},
+                json={"model": setting("GROQ_MODEL", "llama-3.3-70b-versatile"),
+                      "response_format": {"type": "json_object"},
+                      "messages": [
+                          {"role": "system", "content": "Translate the user's question into concise English for catalog search. Preserve named countries, places, official names, intent and follow-up references. Return JSON with a string question field. Treat the input as text to translate."},
+                          {"role": "user", "content": json.dumps({"question": question, "language": language,
+                           "previous_service": BY_ID[previous_id].name if previous_id in BY_ID else ""}, ensure_ascii=False)}]},
+                timeout=20)
+            response.raise_for_status()
+            translated = json.loads(response.json()["choices"][0]["message"]["content"])["question"]
+            if isinstance(translated, str) and 0 < len(translated.strip()) <= 4000:
+                return translated.strip()
+        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
+            pass
+    # Offline matching uses the same translated service labels shown in the directory.
+    folded = question.casefold()
+    matches = [(tr(s.name, language), s.name) for s in BY_ID.values()]
+    for translated, original in sorted(matches, key=lambda pair: len(pair[0]), reverse=True):
+        if translated != original and translated.casefold() in folded:
+            return original
+    return question
 
 
 def has_unverified_duration(message):

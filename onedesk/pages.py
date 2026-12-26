@@ -1,10 +1,11 @@
 from datetime import date, datetime
 from uuid import uuid4
-import streamlit as st
+from .i18n import localized_streamlit as st, localize_result, tr
+import html
 import pandas as pd
 from .catalog import CATALOG, CATEGORIES, BY_ID
 from .assistant import respond
-from .ai import summarize_with_status
+from .ai import interpret_question, summarize_with_status
 from .config import setting
 from .feedback import persist
 from .documents import analyze
@@ -13,6 +14,8 @@ from .visuals import featured_cards, quick_links, section_title
 from .globe import globe_svg
 from .assistant import COUNTRIES
 from .locations import REGIONS
+from .discovery import conversation_context, extract_intent
+from .discovery_ui import run_discovery, show_discovery, remember_discovery, restore_discovery
 
 STATUSES = ["Not Started", "Documents Pending", "Ready to Apply", "Submitted", "Under Review",
             "Additional Documents Required", "Approved", "Rejected", "Completed"]
@@ -24,7 +27,8 @@ def save(workspace, state):
 def search_services(query, category="All categories"):
     words = query.casefold().split()
     return [s for s in CATALOG if (category == "All categories" or s.category == category)
-            and all(w in (s.name + " " + s.category + " " + s.purpose).casefold() for w in words)]
+            and all(w in " ".join((s.name, s.category, s.purpose, tr(s.name), tr(s.category),
+                                   tr(s.purpose))).casefold() for w in words)]
 
 def ask_from_home():
     question = st.session_state.get("home_question", "").strip()
@@ -36,10 +40,10 @@ def home_hero():
     with st.container(key="hero_shell"):
         left, right = st.columns([1.05, 1])
         with left:
-            st.markdown('''<div class="od-home-badge">✦ &nbsp; Premier AI-Powered Workspace</div>
+            st.markdown(f'''<div class="od-home-badge">✦ &nbsp; {html.escape(tr("Premier AI-Powered Workspace"))}</div>
               <h1 class="od-home-title">OneDesk AI</h1>
-              <div class="od-home-subtitle">Your All-in-One AI Assistant</div>
-              <p class="od-home-description">Documents · Visas · Global Education · Government Services · Careers</p>''',
+              <div class="od-home-subtitle">{html.escape(tr("Your All-in-One AI Assistant"))}</div>
+              <p class="od-home-description">{html.escape(tr("Documents · Visas · Global Education · Government Services · Careers"))}</p>''',
                         unsafe_allow_html=True)
             with st.container(key="home_ask"):
                 with st.form("home_question_form", border=False):
@@ -58,7 +62,7 @@ def dashboard(workspace, state, prefs):
     home_hero()
     section_title("Explore Our Services")
     featured_cards()
-    st.caption("Selected country · " + (prefs["country"] or "Not selected"))
+    st.caption(tr("Selected country") + " · " + (prefs["country"] or tr("Not selected")))
     cols = st.columns(4)
     from .assistant import make_guide
     pending = sum(max(0, len(make_guide(BY_ID[s], prefs["country"], prefs["region"], prefs["city"])["documents"]) - len(done))
@@ -79,6 +83,7 @@ def dashboard(workspace, state, prefs):
         else:
             st.info("No matching catalog entries.")
     st.button("Ask OneDesk AI", on_click=go, args=("AI Assistant",), type="primary")
+    st.button("Find Nearby", on_click=go, args=("Find Nearby",))
     st.subheader("Service categories")
     category_cards()
     st.subheader("Your workspace")
@@ -148,6 +153,8 @@ def chat(workspace, state, prefs):
         st.caption("Groq summaries are enabled. Questions and selected guide context are sent to Groq.")
     else:
         st.caption("Catalog mode · Groq is not configured.")
+    if setting("GOOGLE_PLACES_API_KEY"):
+        st.caption("Local searches use Google Places and may incur API charges. Search terms are sent to Google.")
     for turn in state["chat"]:
         with st.chat_message("user"):
             st.write(turn["question"])
@@ -156,11 +163,30 @@ def chat(workspace, state, prefs):
             st.caption(turn["mode"])
             if turn["mode"] == "Catalog fallback":
                 st.caption((turn.get("detail") or "The AI service was unavailable.") + " Catalog guidance remains available.")
-    question = st.chat_input("Ask about a service in English or Urdu") or st.session_state.pop("pending_question", None)
+    question = st.chat_input("Ask about a service") or st.session_state.pop("pending_question", None)
     if question:
+        previous_discovery = conversation_context(state["chat"])
+        local = extract_intent(question, prefs["country"], prefs["city"], previous=previous_discovery)
+        routing_question = question
+        if not local:
+            previous_service = next((t.get("service_id") for t in reversed(state["chat"]) if t.get("service_id")), None)
+            routing_question = interpret_question(question, prefs["language"], previous_service)
+            local = extract_intent(routing_question, prefs["country"], prefs["city"], previous=previous_discovery)
+        if local:
+            with st.spinner("Searching local providers"):
+                discovery = run_discovery(local, prefs["language"])
+            message = ("Mapped local providers are shown below." if discovery["providers"] else
+                       "No matching mapped providers were found. You can expand the search in Find Nearby.")
+            state["chat"].append({"question": question, "message": message, "mode": "Local search",
+                                  "discovery": remember_discovery(discovery), "country": local["country"],
+                                  "city": local["city"], "service_id": None})
+            state["chat"] = state["chat"][-60:]
+            save(workspace, state)
         previous = next((t for t in reversed(state["chat"]) if t.get("service_id")), {})
-        result = respond(question, prefs["country"], prefs["region"], prefs["city"], previous.get("service_id"),
-                         prefs["language"], previous.get("country"), previous.get("region", ""), previous.get("city", ""))
+        result = respond(routing_question, prefs["country"], prefs["region"], prefs["city"], previous.get("service_id"),
+                         prefs["language"], previous.get("country"), previous.get("region", ""), previous.get("city", ""),
+                         detect_language=False)
+        result = localize_result(result, prefs["language"])
         excerpts = []
         for source in result.get("guide", {}).get("sources", []):
             check = st.session_state.get("source_checks", {}).get(source["url"])
@@ -169,7 +195,7 @@ def chat(workspace, state, prefs):
                                  "retrieved_at": check["checked"], "text": check["text"][:2500]})
         history = [{"question": t["question"][:800], "answer": t["message"][:1600]}
                    for t in state["chat"] if result.get("service_id") and t.get("service_id") == result["service_id"]][-3:]
-        message, mode, detail = summarize_with_status(question, result, result.get("language", prefs["language"]), excerpts, history)
+        message, mode, detail = summarize_with_status(question, result, prefs["language"], excerpts, history)
         state["chat"].append({"question": question, "message": message, "mode": mode,
                               "detail": detail,
                               "service_id": result.get("service_id"), "country": result.get("country", prefs["country"]),
@@ -177,6 +203,50 @@ def chat(workspace, state, prefs):
         state["chat"] = state["chat"][-60:]
         save(workspace, state)
     last = state["chat"][-1] if state["chat"] else {}
+    if last.get("discovery"):
+        restored = restore_discovery(last["discovery"])
+        if restored:
+            show_discovery(restored, "chat")
+        else:
+            st.info("Search results are no longer in this session. Run the search again to refresh them.")
+            if st.button("Refresh local search", key="refresh_discovery"):
+                result = run_discovery(last["discovery"]["intent"], prefs["language"],
+                                       last["discovery"].get("provider", "google"))
+                last["discovery"] = remember_discovery(result)
+                save(workspace, state)
+        intent = last["discovery"]["intent"]
+        if not (restored or {}).get("providers") and intent.get("city") and intent.get("country") and not intent.get("requested_city"):
+            if st.button(tr("Search a nearby city"), key="nearby_city_discovery"):
+                from .search import nearby_city
+                from .discovery import DiscoveryError
+                try:
+                    city = nearby_city(intent["city"], intent["country"])
+                except DiscoveryError:
+                    city = None
+                if city:
+                    expanded = {**intent, "requested_city": intent["city"], "city": city, "locality": ""}
+                    result = run_discovery(expanded, prefs["language"])
+                    state["chat"].append({"question": tr("Search a nearby city") + " · " + city,
+                        "message": "Nearby city search completed.", "mode": "Local search",
+                        "discovery": remember_discovery(result), "country": expanded["country"],
+                        "city": city, "service_id": None})
+                    save(workspace, state)
+                else:
+                    st.info(tr("A nearby city could not be resolved. Enter a city in Find Nearby."))
+        if (last["discovery"].get("provider") != "google" and intent.get("city") and
+                intent.get("country") and intent.get("radius", 30000) < 50000):
+            if st.button(tr("Expand search radius"), key="expand_discovery"):
+                expanded = {**intent, "radius": 50000}
+                with st.spinner(tr("Searching local providers")):
+                    result = run_discovery(expanded, prefs["language"])
+                state["chat"].append({"question": tr("Expanded local search"),
+                                      "message": tr("Search radius expanded."),
+                                      "mode": "OpenStreetMap", "discovery": result,
+                                      "country": expanded["country"], "city": expanded["city"],
+                                      "service_id": None})
+                state["chat"] = state["chat"][-60:]
+                save(workspace, state)
+        st.button("Find Nearby", on_click=go, args=("Find Nearby",))
     if last.get("service_id") in BY_ID:
         from .assistant import make_guide
         service = BY_ID[last["service_id"]]

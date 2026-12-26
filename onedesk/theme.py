@@ -30,6 +30,10 @@ CSS = """
 .od-language>div,.od-mobile-menu nav {position:absolute;right:0;top:calc(100% + 7px);background:#211c25;border:1px solid #725437;border-radius:12px;box-shadow:0 10px 25px #0008;padding:6px;min-width:115px;z-index:20}
 .od-language>div a {display:block;color:#f4e5d4;padding:8px 10px;border-radius:7px;font-size:14px}
 .od-language>div a:hover {background:#49321e}.od-mobile-menu {display:none}
+.od-language>div {min-width:190px;max-height:min(65vh,420px);overflow-y:auto}
+.od-desktop-nav {min-width:0;flex-wrap:wrap;justify-content:center}
+.od-nav-link,.od-cta {white-space:normal;text-align:center}
+.od-category-card,.od-feature {overflow-wrap:anywhere}
 .od-brand {display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;color:#fff0df;margin-bottom:16px}
 .od-mark {display:grid;place-items:center;width:36px;height:36px;color:var(--od-gold);background:#3c291c;border:1px solid #80562c;border-radius:10px}
 .od-brand b,.od-kicker {color:var(--od-gold)}

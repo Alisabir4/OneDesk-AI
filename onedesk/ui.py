@@ -1,6 +1,6 @@
 import html
 from uuid import uuid4
-import streamlit as st
+from .i18n import localized_streamlit as st, tr
 from .feedback import persist
 from .catalog import CATEGORIES, CATALOG, BY_ID
 from .assistant import make_guide, display_guide
@@ -10,15 +10,15 @@ from .config import setting
 from .workflows import deadline_candidates
 
 NAV = ["Dashboard", "AI Assistant", "Explore Services", "My Documents", "My Applications",
-       "Reminders & Deadlines", "Saved Services", "Global Hub", "Resources", "Contact", "Settings", "About OneDesk AI"]
-NAV_ICONS = ["◈", "✦", "▦", "▤", "◷", "◴", "☆", "◎", "▥", "✉", "⚙", "ⓘ"]
+       "Reminders & Deadlines", "Saved Services", "Global Hub", "Resources", "Contact", "Settings", "About OneDesk AI", "Find Nearby"]
+NAV_ICONS = ["◈", "✦", "▦", "▤", "◷", "◴", "☆", "◎", "▥", "✉", "⚙", "ⓘ", "⌖"]
 URDU = {"Dashboard": "ڈیش بورڈ", "AI Assistant": "AI معاون", "Explore Services": "خدمات تلاش کریں",
         "My Documents": "میری دستاویزات", "My Applications": "میری درخواستیں",
         "Reminders & Deadlines": "یاد دہانیاں", "Saved Services": "محفوظ خدمات",
         "Settings": "ترتیبات", "About OneDesk AI": "تعارف", "Verification Needed": "تصدیق درکار ہے"}
 
 def label(text, language):
-    return URDU.get(text, text) if language == "Urdu" else text
+    return tr(text, language)
 
 def styles():
     from .theme import apply_theme
@@ -37,7 +37,7 @@ def go(page, service_id=None, category=None):
         st.session_state["selected_category"] = category
 
 def hero(title, description, kicker="PERSONAL SERVICES WORKSPACE"):
-    st.markdown(f'<div class="od-hero"><div class="od-kicker">{html.escape(kicker)}</div><h1>{html.escape(title)}</h1><p>{html.escape(description)}</p></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="od-hero"><div class="od-kicker">{html.escape(tr(kicker))}</div><h1>{html.escape(tr(title))}</h1><p>{html.escape(tr(description))}</p></div>', unsafe_allow_html=True)
 
 def category_cards():
     from .visuals import icon, link
@@ -46,9 +46,9 @@ def category_cards():
     for (name, (_, description)), symbol in zip(CATEGORIES.items(), symbols):
         count = sum(s.category == name for s in CATALOG)
         cards.append(f'<a class="od-category-card" href="{link("services", category=name)}">'
-                     f'<span class="od-icon">{icon(symbol)}</span><strong>{html.escape(name)}</strong>'
-                     f'<span class="od-muted">{html.escape(description)} · {count} services</span>'
-                     '<span class="od-card-action">Explore →</span></a>')
+                     f'<span class="od-icon">{icon(symbol)}</span><strong>{html.escape(tr(name))}</strong>'
+                     f'<span class="od-muted">{html.escape(tr(description))} · {count} {html.escape(tr("services"))}</span>'
+                     f'<span class="od-card-action">{html.escape(tr("Explore →"))}</span></a>')
     st.html('<div class="od-category-grid">' + "".join(cards) + '</div>')
 
 def guide_view(service, prefs, workspace=None, state=None):
@@ -149,4 +149,4 @@ def preparation_tools(service):
             st.write(lines or "No explicit action lines found. Review the sender's instructions.")
 
 def stat(label_text, value):
-    st.markdown(f'<div class="od-stat"><strong>{int(value)}</strong><span class="od-muted">{html.escape(label_text)}</span></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="od-stat"><strong>{int(value)}</strong><span class="od-muted">{html.escape(tr(label_text))}</span></div>', unsafe_allow_html=True)

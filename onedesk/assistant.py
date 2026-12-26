@@ -235,10 +235,10 @@ def focused_answer(guide, focus):
 
 
 def respond(question, country, region="", city="", previous_id=None, language="English", previous_country=None,
-            previous_region="", previous_city=""):
-    if re.search(r"[\u0600-\u06ff]", question):
+            previous_region="", previous_city="", detect_language=True):
+    if detect_language and re.search(r"[\u0600-\u06ff]", question):
         language = "Urdu"
-    elif len(set(re.findall(r"\b(?:mujhe|ke liye|chahiye|kaise|kon se|kaghazat|banwana)\b", question.casefold()))) >= 2:
+    elif detect_language and len(set(re.findall(r"\b(?:mujhe|ke liye|chahiye|kaise|kon se|kaghazat|banwana)\b", question.casefold()))) >= 2:
         language = "Roman Urdu"
     intent = route(question, previous_id)
     if intent["intent"] == "greeting":
@@ -249,7 +249,7 @@ def respond(question, country, region="", city="", previous_id=None, language="E
         message = ("Which service do you mean? " + ", ".join(choices) + "?") if choices else "Which service do you need? Try a passport, student visa, scholarship or appointment."
         if language == "Urdu":
             message = "براہ کرم بتائیں کہ آپ کو کس خدمت کے بارے میں معلومات چاہیے۔" + (" " + ", ".join(choices) if choices else "")
-        return {"message": message, "intent": "clarify"}
+        return {"message": message, "intent": "clarify", "choices": choices}
     if intent["intent"] == "followup" and previous_country:
         country, region, city = previous_country, previous_region, previous_city
     effective, region, city = resolve_location(question, country, region, city)
